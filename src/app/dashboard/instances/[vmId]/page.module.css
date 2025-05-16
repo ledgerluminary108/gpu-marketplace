@@ -420,9 +420,29 @@
 }
 
 .disabledButton {
-  opacity: 0.5;
-  cursor: default;
+  opacity: 0.5 !important;
+  cursor: default !important;
   position: relative;
+}
+
+.disabledButton:hover {
+  background-color: var(--bgSoft) !important;
+  border-color: var(--textSoftDark) !important;
+  color: var(--text) !important;
+  transform: none !important;
+}
+
+/* Override any hover effects for disabled buttons */
+.secondaryButton.disabledButton:hover {
+  background-color: var(--bgSoft) !important;
+  border-color: var(--textSoftDark) !important;
+  color: var(--text) !important;
+  transform: none !important;
+}
+
+.actionButton[disabled] {
+  cursor: default !important;
+  opacity: 0.5;
 }
 
 .disabledButton:hover::after {
