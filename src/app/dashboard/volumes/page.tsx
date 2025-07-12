@@ -5,17 +5,65 @@ import * as Dialog from '@radix-ui/react-dialog'
 import * as Tabs from '@radix-ui/react-tabs'
 import { Card } from '@/components/card/Card'
 import DynamicSvgIcon from '@/components/icons/DynamicSvgIcon'
-import { getVolumes, type Volume } from '@/api/VolumeProvider'
+import { getVolumes, createVolume, getVolumeTypes, type Volume, type CreateVolumeParams } from '@/api/VolumeProvider'
+import { useUser } from '@/context/UserContext'
 import styles from './page.module.css'
 
+// Available regions
+const REGIONS = [
+  { value: 'NORWAY-1', label: 'Norway 1' },
+  { value: 'CANADA-1', label: 'Canada 1' },
+  { value: 'USA-1', label: 'USA 1' }
+]
+
+// Available images (you might want to fetch this from an API)
+const IMAGES = [
+  { value: 225, label: 'Ubuntu 20.04 LTS' },
+  { value: 226, label: 'Ubuntu 22.04 LTS' },
+  { value: 227, label: 'CentOS 7' },
+  { value: 228, label: 'Windows Server 2019' }
+]
+
 export default function VolumesPage() {
+  const { user, isLoading: userLoading } = useUser()
   const [volumes, setVolumes] = useState<Volume[]>([])
+  const [volumeTypes, setVolumeTypes] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedTab, setSelectedTab] = useState('all')
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const [createDialogOpen, setCreateDialogOpen] = useState(false)
   const [volumeToDelete, setVolumeToDelete] = useState<Volume | null>(null)
+  const [isCreating, setIsCreating] = useState(false)
+
+  // Create volume form state
+  const [createForm, setCreateForm] = useState<CreateVolumeParams>({
+    name: '',
+    region: 'NORWAY-1',
+    description: '',
+    volume_type: 'Cloud-SSD',
+    size: 100,
+    image_id: 225
+  })
+
+  // Fetch volume types from backend
+  const fetchVolumeTypes = async () => {
+    try {
+      const response = await getVolumeTypes()
+      if (response.status === 'success' && response.volumeTypes) {
+        setVolumeTypes(response.volumeTypes)
+        // Set the first volume type as default if available
+        if (response.volumeTypes.length > 0) {
+          setCreateForm((prev) => ({ ...prev, volume_type: response.volumeTypes[0] }))
+        }
+      }
+    } catch (err) {
+      console.error('Error fetching volume types:', err)
+      // Fallback to default volume types if API fails
+      setVolumeTypes(['Cloud-SSD', 'Cloud-HDD'])
+    }
+  }
 
   // Fetch volumes from backend
   const fetchVolumes = async () => {
@@ -43,6 +91,7 @@ export default function VolumesPage() {
 
   useEffect(() => {
     fetchVolumes()
+    fetchVolumeTypes()
   }, [])
 
   const filteredVolumes = volumes.filter((volume) => {
@@ -93,6 +142,43 @@ export default function VolumesPage() {
     }
   }
 
+  const handleCreateVolume = async () => {
+    try {
+      setIsCreating(true)
+      setError(null)
+
+      // Validate form
+      if (!createForm.name.trim()) {
+        throw new Error('Volume name is required')
+      }
+      if (createForm.size < 1 || createForm.size > 10000) {
+        throw new Error('Volume size must be between 1 and 10000 GB')
+      }
+
+      const response = await createVolume(createForm)
+
+      if (response.volume) {
+        // Add the new volume to the list
+        setVolumes([response.volume, ...volumes])
+        setCreateDialogOpen(false)
+        // Reset form
+        setCreateForm({
+          name: '',
+          region: 'NORWAY-1',
+          description: '',
+          volume_type: volumeTypes.length > 0 ? volumeTypes[0] : 'Cloud-SSD',
+          size: 100,
+          image_id: 225
+        })
+      }
+    } catch (err) {
+      console.error('Error creating volume:', err)
+      setError(err instanceof Error ? err.message : 'Failed to create volume')
+    } finally {
+      setIsCreating(false)
+    }
+  }
+
   const handleRefresh = () => {
     fetchVolumes()
   }
@@ -119,6 +205,12 @@ export default function VolumesPage() {
     if (type.includes('SSD')) return 'SSD'
     if (type.includes('HDD')) return 'HDD'
     return type
+  }
+
+  // Helper function to format balance
+  const formatBalance = (balance: number | undefined) => {
+    if (balance === undefined || balance === null) return '$0.00'
+    return `$${balance.toFixed(2)}`
   }
 
   const totalVolumes = volumes.length
@@ -149,13 +241,13 @@ export default function VolumesPage() {
           <div className="flex items-center gap-4">
             <div className={styles.balanceContainer}>
               <DynamicSvgIcon iconName="wallet-icon" width={16} height={16} />
-              <span className={styles.balanceAmount}>$125.50</span>
+              <span className={styles.balanceAmount}>{userLoading ? 'Loading...' : formatBalance(user?.balance)}</span>
             </div>
             <button className={styles.refreshButton} onClick={handleRefresh} disabled={loading}>
               <DynamicSvgIcon iconName="refresh-icon" width={16} height={16} />
               <span>Refresh</span>
             </button>
-            <button className={styles.createButton}>
+            <button className={styles.createButton} onClick={() => setCreateDialogOpen(true)}>
               <DynamicSvgIcon iconName="pluscircle-icon" width={16} height={16} />
               <span>Create Volume</span>
             </button>
@@ -352,6 +444,136 @@ export default function VolumesPage() {
           </Tabs.Content>
         </Tabs.Root>
       </div>
+
+      {/* Create Volume Dialog */}
+      <Dialog.Root open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
+        <Dialog.Portal>
+          <Dialog.Overlay className={styles.dialogOverlay} />
+          <Dialog.Content
+            className={styles.dialogContent}
+            style={{ maxWidth: '600px', maxHeight: '90vh', overflow: 'auto' }}
+          >
+            <Dialog.Title className={styles.modalTitle}>Create New Volume</Dialog.Title>
+            <Dialog.Description className={styles.modalDescription}>
+              Create a new storage volume for your instances.
+            </Dialog.Description>
+
+            <div className="space-y-4 mt-6">
+              {/* Volume Name */}
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">Volume Name *</label>
+                <input
+                  type="text"
+                  value={createForm.name}
+                  onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })}
+                  placeholder="Enter volume name"
+                  className="w-full px-3 py-2 bg-gray-800 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                />
+              </div>
+
+              {/* Region */}
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">Region *</label>
+                <select
+                  value={createForm.region}
+                  onChange={(e) => setCreateForm({ ...createForm, region: e.target.value })}
+                  className="w-full px-3 py-2 bg-gray-800 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  {REGIONS.map((region) => (
+                    <option key={region.value} value={region.value}>
+                      {region.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Volume Type */}
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">Volume Type *</label>
+                <select
+                  value={createForm.volume_type}
+                  onChange={(e) => setCreateForm({ ...createForm, volume_type: e.target.value })}
+                  className="w-full px-3 py-2 bg-gray-800 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  {volumeTypes.map((type) => (
+                    <option key={type} value={type}>
+                      {type}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Size */}
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">Size (GB) *</label>
+                <input
+                  type="number"
+                  value={createForm.size}
+                  onChange={(e) => setCreateForm({ ...createForm, size: Number.parseInt(e.target.value) || 0 })}
+                  min="1"
+                  max="10000"
+                  placeholder="100"
+                  className="w-full px-3 py-2 bg-gray-800 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                />
+                <p className="text-xs text-gray-400 mt-1">Minimum: 1 GB, Maximum: 10,000 GB</p>
+              </div>
+
+              {/* Image */}
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">Base Image *</label>
+                <select
+                  value={createForm.image_id}
+                  onChange={(e) => setCreateForm({ ...createForm, image_id: Number.parseInt(e.target.value) })}
+                  className="w-full px-3 py-2 bg-gray-800 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  {IMAGES.map((image) => (
+                    <option key={image.value} value={image.value}>
+                      {image.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Description */}
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">Description</label>
+                <textarea
+                  value={createForm.description}
+                  onChange={(e) => setCreateForm({ ...createForm, description: e.target.value })}
+                  placeholder="Optional description for this volume"
+                  rows={3}
+                  className="w-full px-3 py-2 bg-gray-800 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-3 mt-8">
+              <Dialog.Close asChild>
+                <button className={styles.cancelButton} disabled={isCreating}>
+                  Cancel
+                </button>
+              </Dialog.Close>
+              <button
+                className={styles.createButton}
+                onClick={handleCreateVolume}
+                disabled={isCreating || !createForm.name.trim()}
+              >
+                {isCreating ? (
+                  <>
+                    <span className={styles.statusSpinner}></span>
+                    Creating...
+                  </>
+                ) : (
+                  <>
+                    <DynamicSvgIcon iconName="pluscircle-icon" width={16} height={16} />
+                    Create Volume
+                  </>
+                )}
+              </button>
+            </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
 
       {/* Delete Confirmation Dialog */}
       <Dialog.Root open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

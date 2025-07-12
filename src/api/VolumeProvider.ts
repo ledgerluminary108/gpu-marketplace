@@ -16,6 +16,7 @@ interface Volume {
   createdAt: string
   updatedAt: string
   deletedAt: string | null
+  description?: string
 }
 
 // Define the response interface for get volumes
@@ -25,10 +26,32 @@ interface GetVolumesResponse {
   message?: string
 }
 
+// Define interface for create volume parameters
+interface CreateVolumeParams {
+  name: string
+  region: string
+  description: string
+  volume_type: string
+  size: number
+  image_id: number
+}
+
+// Define interface for create volume response
+interface CreateVolumeResponse {
+  message: string
+  volume: Volume
+}
+
+// Define interface for volume types response
+interface VolumeTypesResponse {
+  status: string
+  volumeTypes: string[]
+}
+
 // Function to get all volumes for the authenticated user
 export const getVolumes = async (): Promise<GetVolumesResponse> => {
   try {
-    const url = `${process.env.NEXT_PUBLIC_BACKEND_API_URL}/gpus/volume/get-volume`
+    const url = `${process.env.NEXT_PUBLIC_BACKEND_API_URL}/gpus/volume`
     const token = localStorage.getItem('authToken')
 
     if (!token) {
@@ -82,5 +105,107 @@ export const getVolumes = async (): Promise<GetVolumesResponse> => {
   }
 }
 
-// Export the Volume interface for use in other components
-export type { Volume, GetVolumesResponse }
+// Function to get available volume types
+export const getVolumeTypes = async (): Promise<VolumeTypesResponse> => {
+  try {
+    const url = `${process.env.NEXT_PUBLIC_BACKEND_API_URL}/gpus/volume/volume-types`
+    const token = localStorage.getItem('authToken')
+
+    if (!token) {
+      throw new Error('Authentication token not found. Please log in again.')
+    }
+
+    const result: AxiosResponse<VolumeTypesResponse> = await axios.get(url, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      }
+    })
+
+    return result.data
+  } catch (error: unknown) {
+    console.error('Get volume types error:', error instanceof Error ? error.message : 'Unknown error')
+
+    if (axios.isAxiosError(error)) {
+      if (error.response) {
+        const statusCode = error.response.status
+        const errorData = error.response.data as { message?: string }
+        const errorMessage = errorData?.message || 'Failed to fetch volume types'
+
+        if (statusCode === 400) {
+          throw new Error(`Invalid request: ${errorMessage}`)
+        } else if (statusCode === 401) {
+          throw new Error('Authentication required. Please log in again.')
+        } else if (statusCode === 403) {
+          throw new Error("You don't have permission to access volume types.")
+        } else if (statusCode >= 500) {
+          throw new Error('Server error. Please try again later.')
+        } else {
+          throw new Error(errorMessage)
+        }
+      } else if (error.request) {
+        throw new Error('No response from server. Please check your connection.')
+      } else {
+        throw new Error(`Request error: ${error.message}`)
+      }
+    } else if (error instanceof Error) {
+      throw new Error(error.message || 'Failed to fetch volume types')
+    } else {
+      throw new Error('Failed to fetch volume types')
+    }
+  }
+}
+
+// Function to create a new volume
+export const createVolume = async (params: CreateVolumeParams): Promise<CreateVolumeResponse> => {
+  try {
+    const url = `${process.env.NEXT_PUBLIC_BACKEND_API_URL}/gpus/volume`
+    const token = localStorage.getItem('authToken')
+
+    if (!token) {
+      throw new Error('Authentication token not found. Please log in again.')
+    }
+
+    const result: AxiosResponse<CreateVolumeResponse> = await axios.post(url, params, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      }
+    })
+
+    return result.data
+  } catch (error: unknown) {
+    console.error('Create volume error:', error instanceof Error ? error.message : 'Unknown error')
+
+    if (axios.isAxiosError(error)) {
+      if (error.response) {
+        const statusCode = error.response.status
+        const errorData = error.response.data as { message?: string }
+        const errorMessage = errorData?.message || 'Failed to create volume'
+
+        if (statusCode === 400) {
+          throw new Error(`Invalid request: ${errorMessage}`)
+        } else if (statusCode === 401) {
+          throw new Error('Authentication required. Please log in again.')
+        } else if (statusCode === 403) {
+          throw new Error("You don't have permission to create volumes.")
+        } else if (statusCode >= 500) {
+          throw new Error('Server error. Please try again later.')
+        } else {
+          throw new Error(errorMessage)
+        }
+      } else if (error.request) {
+        throw new Error('No response from server. Please check your connection.')
+      } else {
+        throw new Error(`Request error: ${error.message}`)
+      }
+    } else if (error instanceof Error) {
+      throw new Error(error.message || 'Failed to create volume')
+    } else {
+      throw new Error('Failed to create volume')
+    }
+  }
+}
+
+// Export the interfaces for use in other components
+export type { Volume, GetVolumesResponse, CreateVolumeParams, CreateVolumeResponse, VolumeTypesResponse }
