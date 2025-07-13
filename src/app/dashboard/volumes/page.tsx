@@ -2,12 +2,11 @@
 
 import { useState, useEffect } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
-import * as Tabs from '@radix-ui/react-tabs'
 import { Cross2Icon } from '@radix-ui/react-icons'
+import * as Tabs from '@radix-ui/react-tabs'
 import { Theme } from '@radix-ui/themes'
-import { getVolumes, createVolume, getVolumeTypes, type Volume, type CreateVolumeParams } from '@/api/VolumeProvider'
 import { getRegionAction } from '@/api/RegionProvider'
-import { getImageAction, type ImageDetails } from '@/api/ImageProvider'
+import { getVolumes, createVolume, getVolumeTypes, type Volume, type CreateVolumeParams } from '@/api/VolumeProvider'
 import { Card } from '@/components/card/Card'
 import DynamicSvgIcon from '@/components/icons/DynamicSvgIcon'
 import { FormSelect, type SelectItem } from '@/components/select/FormSelect'
@@ -24,17 +23,23 @@ interface Region {
   green_status?: string
 }
 
+// Available images (you might want to fetch this from an API)
+const IMAGES = [
+  { value: 225, label: 'Ubuntu 20.04 LTS' },
+  { value: 226, label: 'Ubuntu 22.04 LTS' },
+  { value: 227, label: 'CentOS 7' },
+  { value: 228, label: 'Windows Server 2019' }
+]
+
 // Icons
 const GreenIcon = () => <span className="inline-block w-3 h-3 rounded-full bg-green-500 mr-1" title="Green Energy" />
 
-const VolumesPage = () => {
+export default function VolumesPage() {
   const { user, isLoading: userLoading } = useUser()
   const [volumes, setVolumes] = useState<Volume[]>([])
   const [volumeTypes, setVolumeTypes] = useState<string[]>([])
   const [regions, setRegions] = useState<Region[]>([])
   const [regionItems, setRegionItems] = useState<SelectItem[]>([])
-  const [images, setImages] = useState<ImageDetails[]>([])
-  const [imageItems, setImageItems] = useState<SelectItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
@@ -44,7 +49,6 @@ const VolumesPage = () => {
   const [volumeToDelete, setVolumeToDelete] = useState<Volume | null>(null)
   const [isCreating, setIsCreating] = useState(false)
   const [isLoadingRegions, setIsLoadingRegions] = useState(false)
-  const [isLoadingImages, setIsLoadingImages] = useState(false)
 
   // Create volume form state
   const [createForm, setCreateForm] = useState<CreateVolumeParams>({
@@ -72,27 +76,6 @@ const VolumesPage = () => {
       Snackbar({ message: 'Failed to fetch regions', type: 'error' })
     } finally {
       setIsLoadingRegions(false)
-    }
-  }
-
-  // Fetch images from backend
-  const fetchImages = async () => {
-    try {
-      setIsLoadingImages(true)
-      const response = await getImageAction()
-      if (response.data && response.data.images) {
-        // Flatten all images from all regions
-        const allImages = response.data.images.flatMap((regionGroup) => regionGroup.images)
-        setImages(allImages)
-      } else {
-        console.error('Unexpected image response format:', response)
-        Snackbar({ message: 'Failed to parse images data', type: 'error' })
-      }
-    } catch (error) {
-      console.error('Failed to fetch images:', error)
-      Snackbar({ message: 'Failed to fetch images', type: 'error' })
-    } finally {
-      setIsLoadingImages(false)
     }
   }
 
@@ -142,7 +125,6 @@ const VolumesPage = () => {
     fetchVolumes()
     fetchVolumeTypes()
     fetchRegions()
-    fetchImages()
   }, [])
 
   // Convert regions to SelectItem format for FormSelect (similar to SSH key modal)
@@ -160,19 +142,7 @@ const VolumesPage = () => {
     }
   }, [regions])
 
-  // Convert images to SelectItem format for FormSelect
-  useEffect(() => {
-    if (images.length > 0) {
-      const items: SelectItem[] = images.map((image) => ({
-        label: `${image.name} (${image.display_size})`,
-        name: image.id.toString(),
-        image: getImageTypeIcon(image.type)
-      }))
-      setImageItems(items)
-    }
-  }, [images])
-
-  // Set default region and image when data is loaded
+  // Set default region when regions are loaded (similar to SSH key modal)
   useEffect(() => {
     if (regionItems.length > 0 && !createForm.region) {
       setCreateForm((prev) => ({
@@ -181,15 +151,6 @@ const VolumesPage = () => {
       }))
     }
   }, [regionItems, createForm.region])
-
-  useEffect(() => {
-    if (imageItems.length > 0 && createForm.image_id === 225) {
-      setCreateForm((prev) => ({
-        ...prev,
-        image_id: Number.parseInt(imageItems[0].name)
-      }))
-    }
-  }, [imageItems, createForm.image_id])
 
   // Add this useEffect to ensure proper z-index for dropdown content (from SSH key modal)
   useEffect(() => {
@@ -281,7 +242,7 @@ const VolumesPage = () => {
           description: '',
           volume_type: volumeTypes.length > 0 ? volumeTypes[0] : 'Cloud-SSD',
           size: 100,
-          image_id: imageItems.length > 0 ? Number.parseInt(imageItems[0].name) : 225
+          image_id: 225
         })
       }
     } catch (err) {
@@ -333,24 +294,6 @@ const VolumesPage = () => {
     return !!region && region.green_status === 'GREEN'
   }
 
-  // Helper function to get image type icon
-  const getImageTypeIcon = (type: string) => {
-    switch (type.toLowerCase()) {
-      case 'machine-learning':
-        return <DynamicSvgIcon iconName="cpu" width={16} height={16} />
-      case 'development':
-        return <DynamicSvgIcon iconName="terminal-icon" width={16} height={16} />
-      case 'gaming':
-        return <DynamicSvgIcon iconName="play-icon" width={16} height={16} />
-      case 'database':
-        return <DynamicSvgIcon iconName="server-icon" width={16} height={16} />
-      case 'web-server':
-        return <DynamicSvgIcon iconName="globe-icon" width={16} height={16} />
-      default:
-        return <DynamicSvgIcon iconName="disk" width={16} height={16} />
-    }
-  }
-
   // Handle form data changes
   const handleFormDataChange = (field: string, value: string | number) => {
     setCreateForm((prev) => ({ ...prev, [field]: value }))
@@ -358,10 +301,6 @@ const VolumesPage = () => {
 
   const handleRegionChange = (value: string) => {
     handleFormDataChange('region', value)
-  }
-
-  const handleImageChange = (value: string) => {
-    handleFormDataChange('image_id', Number.parseInt(value))
   }
 
   const totalVolumes = volumes.length
@@ -669,27 +608,18 @@ const VolumesPage = () => {
               </div>
 
               <div>
-                {isLoadingImages ? (
-                  <div className={styles.loadingRegions}>
-                    <div className={styles.loadingDots}>
-                      <span></span>
-                      <span></span>
-                      <span></span>
-                    </div>
-                    <div>Loading images...</div>
-                  </div>
-                ) : (
-                  <FormSelect
-                    id="image"
-                    name="image"
-                    items={imageItems}
-                    label="Base Image"
-                    required
-                    value={createForm.image_id.toString()}
-                    onChange={handleImageChange}
-                    className={styles.selectBox}
-                  />
-                )}
+                <label className={`${styles.formLabel} ${styles.requiredField}`}>Base Image</label>
+                <select
+                  value={createForm.image_id}
+                  onChange={(e) => handleFormDataChange('image_id', Number.parseInt(e.target.value))}
+                  className={styles.formInput}
+                >
+                  {IMAGES.map((image) => (
+                    <option key={image.value} value={image.value}>
+                      {image.label}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div>
@@ -737,7 +667,7 @@ const VolumesPage = () => {
             <Theme>
               <Dialog.Title className={styles.modalTitle}>Delete Volume</Dialog.Title>
               <Dialog.Description className={styles.modalDescription}>
-                Are you sure you want to delete the volume "{volumeToDelete?.name}"? This action cannot be undone.
+                Are you sure you want to delete the volume &quot;{volumeToDelete?.name}&quot;? This action cannot be undone.
               </Dialog.Description>
 
               <div className={styles.modalFooter}>
@@ -765,5 +695,3 @@ const VolumesPage = () => {
     </div>
   )
 }
-
-export default VolumesPage
