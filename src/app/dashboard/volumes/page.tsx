@@ -6,6 +6,7 @@ import { Cross2Icon } from '@radix-ui/react-icons'
 import * as Tabs from '@radix-ui/react-tabs'
 import { Theme } from '@radix-ui/themes'
 import { getImageAction } from '@/api/ImageProvider'
+import { getPriceBook } from '@/api/PriceBook'
 import { getRegionAction } from '@/api/RegionProvider'
 import { getVolumes, createVolume, getVolumeTypes, type Volume, type CreateVolumeParams } from '@/api/VolumeProvider'
 import { Card } from '@/components/card/Card'
@@ -40,6 +41,17 @@ interface ImageDetails {
   labels: unknown[]
 }
 
+// Price book interface
+interface PriceItem {
+  id: number
+  name: string
+  value: string
+  original_value: string
+  discount_applied: boolean
+  start_time: string | null
+  end_time: string | null
+}
+
 // Icons
 const GreenIcon = () => <span className="inline-block w-3 h-3 rounded-full bg-green-500 mr-1" title="Green Energy" />
 
@@ -53,6 +65,7 @@ export default function VolumesPage() {
   const [allImages, setAllImages] = useState<ImageDetails[]>([])
   const [filteredImages, setFilteredImages] = useState<ImageDetails[]>([])
   const [imageItems, setImageItems] = useState<SelectItem[]>([])
+  const [priceBook, setPriceBook] = useState<PriceItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
@@ -63,6 +76,7 @@ export default function VolumesPage() {
   const [isCreating, setIsCreating] = useState(false)
   const [isLoadingRegions, setIsLoadingRegions] = useState(false)
   const [isLoadingImages, setIsLoadingImages] = useState(false)
+  const [isLoadingPrices, setIsLoadingPrices] = useState(false)
 
   // Create volume form state
   const [createForm, setCreateForm] = useState<CreateVolumeParams>({
@@ -73,6 +87,37 @@ export default function VolumesPage() {
     size: 100,
     image_id: 225
   })
+
+  // Fetch price book from backend
+  const fetchPriceBook = async () => {
+    try {
+      setIsLoadingPrices(true)
+      const response = await getPriceBook()
+      if (response.data && Array.isArray(response.data)) {
+        setPriceBook(response.data)
+      } else {
+        console.error('Unexpected price book response format:', response)
+        Snackbar({ message: 'Failed to load pricing information', type: 'error' })
+      }
+    } catch (error) {
+      console.error('Failed to fetch price book:', error)
+      Snackbar({ message: 'Failed to load pricing information', type: 'error' })
+      // Set fallback pricing
+      setPriceBook([
+        {
+          id: 14,
+          name: 'Cloud-SSD',
+          value: '0.000047945',
+          original_value: '0.000096774',
+          discount_applied: true,
+          start_time: '2025-04-24T00:00:00',
+          end_time: '2035-12-24T23:59:59'
+        }
+      ])
+    } finally {
+      setIsLoadingPrices(false)
+    }
+  }
 
   // Fetch regions from backend (similar to SSH key modal)
   const fetchRegions = async () => {
@@ -251,6 +296,7 @@ export default function VolumesPage() {
     fetchVolumeTypes()
     fetchRegions()
     fetchImages()
+    fetchPriceBook()
   }, [])
 
   // Convert regions to SelectItem format for FormSelect (similar to SSH key modal)
@@ -334,6 +380,45 @@ export default function VolumesPage() {
     }
   }, [])
 
+  // Calculate pricing based on volume configuration - only show original_value
+  const calculateVolumePricing = () => {
+    if (!priceBook.length || !createForm.size || !createForm.volume_type) {
+      return {
+        hourly: 0,
+        monthly: 0
+      }
+    }
+
+    // Find exact match for volume type in price book
+    const volumeTypePrice = priceBook.find((item) => item.name === createForm.volume_type)
+
+    if (!volumeTypePrice) {
+      // Fallback pricing if not found in price book
+      const fallbackRate = createForm.volume_type.toLowerCase().includes('ssd') ? 0.000096774 : 0.000048
+      const hourly = createForm.size * fallbackRate
+      const monthly = hourly * 24 * 30
+
+      return {
+        hourly: Number(hourly.toFixed(6)),
+        monthly: Number(monthly.toFixed(2))
+      }
+    }
+
+    // Use original_value for pricing display
+    const originalHourlyRate = Number.parseFloat(volumeTypePrice.original_value)
+
+    // Calculate costs based on volume size using original pricing
+    const hourly = createForm.size * originalHourlyRate
+    const monthly = hourly * 24 * 30
+
+    return {
+      hourly: Number(hourly.toFixed(6)),
+      monthly: Number(monthly.toFixed(2))
+    }
+  }
+
+  const pricing = calculateVolumePricing()
+
   const filteredVolumes = volumes.filter((volume) => {
     const matchesSearch =
       volume.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -393,6 +478,13 @@ export default function VolumesPage() {
       }
       if (createForm.size < 1 || createForm.size > 10000) {
         throw new Error('Volume size must be between 1 and 10000 GB')
+      }
+
+      // Check if user has sufficient balance
+      if (user?.balance !== undefined && user.balance < pricing.monthly) {
+        throw new Error(
+          `Insufficient balance. Required: $${pricing.monthly.toFixed(2)}, Available: $${user.balance.toFixed(2)}`
+        )
       }
 
       const response = await createVolume(createForm)
@@ -812,6 +904,59 @@ export default function VolumesPage() {
                 />
               </div>
 
+              {/* Pricing Section - Only show original pricing */}
+              <div className={styles.pricingSection}>
+                <h4 className={styles.pricingSectionTitle}>
+                  <DynamicSvgIcon iconName="crypto-icon" width={16} height={16} />
+                  Pricing Information
+                </h4>
+
+                {isLoadingPrices ? (
+                  <div className={styles.loadingPricing}>
+                    <div className={styles.loadingDots}>
+                      <span></span>
+                      <span></span>
+                      <span></span>
+                    </div>
+                    <div>Loading pricing...</div>
+                  </div>
+                ) : (
+                  <div className={styles.pricingDetails}>
+                    <div className={styles.pricingRow}>
+                      <span className={styles.pricingLabel}>Storage Type:</span>
+                      <span className={styles.pricingValue}>
+                        {createForm.volume_type} ({createForm.size} GB)
+                      </span>
+                    </div>
+
+                    <div className={styles.pricingRow}>
+                      <span className={styles.pricingLabel}>Hourly Cost:</span>
+                      <span className={styles.currentPrice}>${pricing.hourly.toFixed(6)}</span>
+                    </div>
+
+                    <div className={styles.pricingRow}>
+                      <span className={styles.pricingLabel}>Monthly Cost:</span>
+                      <span className={styles.currentPrice}>${pricing.monthly.toFixed(2)}</span>
+                    </div>
+
+                    {/* Balance Check */}
+                    <div className={styles.balanceCheck}>
+                      <div className={styles.balanceRow}>
+                        <span className={styles.balanceLabel}>Your Balance:</span>
+                        <span className={styles.balanceValue}>{formatBalance(user?.balance)}</span>
+                      </div>
+
+                      {user?.balance !== undefined && user.balance < pricing.monthly && (
+                        <div className={styles.insufficientBalance}>
+                          <DynamicSvgIcon iconName="warning-icon" width={14} height={14} />
+                          <span>Insufficient balance for monthly cost</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <div className={styles.modalFooter}>
                 <button
                   className={styles.buttonSecondary}
@@ -823,9 +968,14 @@ export default function VolumesPage() {
                 <button
                   className={styles.button}
                   onClick={handleCreateVolume}
-                  disabled={isCreating || !createForm.name || !createForm.region}
+                  disabled={
+                    isCreating ||
+                    !createForm.name ||
+                    !createForm.region ||
+                    (user?.balance !== undefined && user.balance < pricing.monthly)
+                  }
                 >
-                  {isCreating ? 'Creating...' : 'Create Volume'}
+                  {isCreating ? 'Creating...' : `Create Volume ($${pricing.monthly.toFixed(2)}/month)`}
                 </button>
               </div>
 
