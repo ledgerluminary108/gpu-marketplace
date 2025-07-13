@@ -3,31 +3,38 @@
 import { useState, useEffect } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import * as Tabs from '@radix-ui/react-tabs'
+import { Cross2Icon } from '@radix-ui/react-icons'
+import { Theme } from '@radix-ui/themes'
 import { getVolumes, createVolume, getVolumeTypes, type Volume, type CreateVolumeParams } from '@/api/VolumeProvider'
+import { getRegionAction } from '@/api/RegionProvider'
+import { getImageAction, type ImageDetails } from '@/api/ImageProvider'
 import { Card } from '@/components/card/Card'
 import DynamicSvgIcon from '@/components/icons/DynamicSvgIcon'
+import { FormSelect, type SelectItem } from '@/components/select/FormSelect'
+import { Snackbar } from '@/components/snackbar/SnackBar'
 import { useUser } from '@/context/UserContext'
 import styles from './page.module.css'
 
-// Available regions
-const REGIONS = [
-  { value: 'NORWAY-1', label: 'Norway 1' },
-  { value: 'CANADA-1', label: 'Canada 1' },
-  { value: 'USA-1', label: 'USA 1' }
-]
+// Region interface to match the SSH key modal
+interface Region {
+  id: number | string
+  name: string
+  country?: string | null
+  description?: string | null
+  green_status?: string
+}
 
-// Available images (you might want to fetch this from an API)
-const IMAGES = [
-  { value: 225, label: 'Ubuntu 20.04 LTS' },
-  { value: 226, label: 'Ubuntu 22.04 LTS' },
-  { value: 227, label: 'CentOS 7' },
-  { value: 228, label: 'Windows Server 2019' }
-]
+// Icons
+const GreenIcon = () => <span className="inline-block w-3 h-3 rounded-full bg-green-500 mr-1" title="Green Energy" />
 
-export default function VolumesPage() {
+const VolumesPage = () => {
   const { user, isLoading: userLoading } = useUser()
   const [volumes, setVolumes] = useState<Volume[]>([])
   const [volumeTypes, setVolumeTypes] = useState<string[]>([])
+  const [regions, setRegions] = useState<Region[]>([])
+  const [regionItems, setRegionItems] = useState<SelectItem[]>([])
+  const [images, setImages] = useState<ImageDetails[]>([])
+  const [imageItems, setImageItems] = useState<SelectItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
@@ -36,16 +43,58 @@ export default function VolumesPage() {
   const [createDialogOpen, setCreateDialogOpen] = useState(false)
   const [volumeToDelete, setVolumeToDelete] = useState<Volume | null>(null)
   const [isCreating, setIsCreating] = useState(false)
+  const [isLoadingRegions, setIsLoadingRegions] = useState(false)
+  const [isLoadingImages, setIsLoadingImages] = useState(false)
 
   // Create volume form state
   const [createForm, setCreateForm] = useState<CreateVolumeParams>({
     name: '',
-    region: 'NORWAY-1',
+    region: '',
     description: '',
     volume_type: 'Cloud-SSD',
     size: 100,
     image_id: 225
   })
+
+  // Fetch regions from backend (similar to SSH key modal)
+  const fetchRegions = async () => {
+    try {
+      setIsLoadingRegions(true)
+      const response = await getRegionAction()
+      if (response.data && response.data.regions) {
+        setRegions(response.data.regions)
+      } else {
+        console.error('Unexpected region response format:', response)
+        Snackbar({ message: 'Failed to parse regions data', type: 'error' })
+      }
+    } catch (error) {
+      console.error('Failed to fetch regions:', error)
+      Snackbar({ message: 'Failed to fetch regions', type: 'error' })
+    } finally {
+      setIsLoadingRegions(false)
+    }
+  }
+
+  // Fetch images from backend
+  const fetchImages = async () => {
+    try {
+      setIsLoadingImages(true)
+      const response = await getImageAction()
+      if (response.data && response.data.images) {
+        // Flatten all images from all regions
+        const allImages = response.data.images.flatMap((regionGroup) => regionGroup.images)
+        setImages(allImages)
+      } else {
+        console.error('Unexpected image response format:', response)
+        Snackbar({ message: 'Failed to parse images data', type: 'error' })
+      }
+    } catch (error) {
+      console.error('Failed to fetch images:', error)
+      Snackbar({ message: 'Failed to fetch images', type: 'error' })
+    } finally {
+      setIsLoadingImages(false)
+    }
+  }
 
   // Fetch volume types from backend
   const fetchVolumeTypes = async () => {
@@ -92,6 +141,69 @@ export default function VolumesPage() {
   useEffect(() => {
     fetchVolumes()
     fetchVolumeTypes()
+    fetchRegions()
+    fetchImages()
+  }, [])
+
+  // Convert regions to SelectItem format for FormSelect (similar to SSH key modal)
+  useEffect(() => {
+    if (regions.length > 0) {
+      const items: SelectItem[] = regions.map((region) => {
+        const isGreen = isGreenEnergy(region)
+        return {
+          label: `${region.name}${isGreen ? ' (Green Energy)' : ''}`,
+          name: region.name,
+          image: isGreen ? <GreenIcon /> : undefined
+        }
+      })
+      setRegionItems(items)
+    }
+  }, [regions])
+
+  // Convert images to SelectItem format for FormSelect
+  useEffect(() => {
+    if (images.length > 0) {
+      const items: SelectItem[] = images.map((image) => ({
+        label: `${image.name} (${image.display_size})`,
+        name: image.id.toString(),
+        image: getImageTypeIcon(image.type)
+      }))
+      setImageItems(items)
+    }
+  }, [images])
+
+  // Set default region and image when data is loaded
+  useEffect(() => {
+    if (regionItems.length > 0 && !createForm.region) {
+      setCreateForm((prev) => ({
+        ...prev,
+        region: String(regionItems[0].name)
+      }))
+    }
+  }, [regionItems, createForm.region])
+
+  useEffect(() => {
+    if (imageItems.length > 0 && createForm.image_id === 225) {
+      setCreateForm((prev) => ({
+        ...prev,
+        image_id: Number.parseInt(imageItems[0].name)
+      }))
+    }
+  }, [imageItems, createForm.image_id])
+
+  // Add this useEffect to ensure proper z-index for dropdown content (from SSH key modal)
+  useEffect(() => {
+    const style = document.createElement('style')
+    style.innerHTML = `
+      [data-radix-popper-content-wrapper] {
+        z-index: 9999 !important;
+      }
+    `
+    document.head.appendChild(style)
+
+    return () => {
+      document.head.removeChild(style)
+    }
   }, [])
 
   const filteredVolumes = volumes.filter((volume) => {
@@ -160,20 +272,23 @@ export default function VolumesPage() {
       if (response.volume) {
         // Add the new volume to the list
         setVolumes([response.volume, ...volumes])
+        Snackbar({ message: 'Volume created successfully' })
         setCreateDialogOpen(false)
         // Reset form
         setCreateForm({
           name: '',
-          region: 'NORWAY-1',
+          region: regionItems.length > 0 ? String(regionItems[0].name) : '',
           description: '',
           volume_type: volumeTypes.length > 0 ? volumeTypes[0] : 'Cloud-SSD',
           size: 100,
-          image_id: 225
+          image_id: imageItems.length > 0 ? Number.parseInt(imageItems[0].name) : 225
         })
       }
     } catch (err) {
       console.error('Error creating volume:', err)
-      setError(err instanceof Error ? err.message : 'Failed to create volume')
+      const errorMessage = err instanceof Error ? err.message : 'Failed to create volume'
+      setError(errorMessage)
+      Snackbar({ message: errorMessage, type: 'error' })
     } finally {
       setIsCreating(false)
     }
@@ -213,6 +328,42 @@ export default function VolumesPage() {
     return `$${balance.toFixed(2)}`
   }
 
+  // Helper function to check if region has green energy (from SSH key modal)
+  const isGreenEnergy = (region?: Region): boolean => {
+    return !!region && region.green_status === 'GREEN'
+  }
+
+  // Helper function to get image type icon
+  const getImageTypeIcon = (type: string) => {
+    switch (type.toLowerCase()) {
+      case 'machine-learning':
+        return <DynamicSvgIcon iconName="cpu" width={16} height={16} />
+      case 'development':
+        return <DynamicSvgIcon iconName="terminal-icon" width={16} height={16} />
+      case 'gaming':
+        return <DynamicSvgIcon iconName="play-icon" width={16} height={16} />
+      case 'database':
+        return <DynamicSvgIcon iconName="server-icon" width={16} height={16} />
+      case 'web-server':
+        return <DynamicSvgIcon iconName="globe-icon" width={16} height={16} />
+      default:
+        return <DynamicSvgIcon iconName="disk" width={16} height={16} />
+    }
+  }
+
+  // Handle form data changes
+  const handleFormDataChange = (field: string, value: string | number) => {
+    setCreateForm((prev) => ({ ...prev, [field]: value }))
+  }
+
+  const handleRegionChange = (value: string) => {
+    handleFormDataChange('region', value)
+  }
+
+  const handleImageChange = (value: string) => {
+    handleFormDataChange('image_id', Number.parseInt(value))
+  }
+
   const totalVolumes = volumes.length
   const totalStorage = volumes.reduce((sum, vol) => sum + vol.size, 0)
   const attachedCount = volumes.filter((v) => v.status === 'attached' || v.status === 'in-use').length
@@ -231,14 +382,14 @@ export default function VolumesPage() {
 
   return (
     <div className={styles.bg}>
-      {/* Header */}
+      {/* Header - Consistent with other pages */}
       <div className={styles.header}>
-        <div className="flex items-center justify-between px-6">
-          <div>
+        <div className={styles.headerContent}>
+          <div className={styles.headerLeft}>
             <h1 className={styles.headerTitle}>Volumes</h1>
             <p className={styles.subTitle}>Manage your storage volumes</p>
           </div>
-          <div className="flex items-center gap-4">
+          <div className={styles.headerRight}>
             <div className={styles.balanceContainer}>
               <DynamicSvgIcon iconName="wallet-icon" width={16} height={16} />
               <span className={styles.balanceAmount}>{userLoading ? 'Loading...' : formatBalance(user?.balance)}</span>
@@ -255,71 +406,63 @@ export default function VolumesPage() {
         </div>
       </div>
 
-      <div className="px-6 py-6">
+      <div className={styles.mainContent}>
         {/* Error Message */}
         {error && (
-          <div className="mb-6 p-4 bg-red-900/20 border border-red-500/30 rounded-lg">
-            <div className="flex items-center gap-2">
-              <DynamicSvgIcon iconName="alert-circle" width={16} height={16} className="text-red-400" />
-              <span className="text-red-400">{error}</span>
+          <div className={styles.errorAlert}>
+            <div className={styles.errorAlertContent}>
+              <DynamicSvgIcon iconName="alert-circle" width={16} height={16} />
+              <span className={styles.errorAlertText}>{error}</span>
             </div>
           </div>
         )}
 
         {/* Statistics Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-          <Card className={styles.volumeCardWrapper}>
-            <div className="p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className={styles.volumeContent}>Total Volumes</p>
-                  <p className={styles.volumeTitle}>{totalVolumes}</p>
-                </div>
-                <DynamicSvgIcon iconName="disk" width={24} height={24} className="text-blue-500" />
+        <div className={styles.statsGrid}>
+          <Card className={styles.statCard}>
+            <div className={styles.statCardContent}>
+              <div className={styles.statCardLeft}>
+                <p className={styles.statCardLabel}>Total Volumes</p>
+                <p className={styles.statCardValue}>{totalVolumes}</p>
               </div>
+              <DynamicSvgIcon iconName="disk" width={24} height={24} className="text-blue-500" />
             </div>
           </Card>
 
-          <Card className={styles.volumeCardWrapper}>
-            <div className="p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className={styles.volumeContent}>Total Storage</p>
-                  <p className={styles.volumeTitle}>{formatSize(totalStorage)}</p>
-                </div>
-                <DynamicSvgIcon iconName="server-icon" width={24} height={24} className="text-green-500" />
+          <Card className={styles.statCard}>
+            <div className={styles.statCardContent}>
+              <div className={styles.statCardLeft}>
+                <p className={styles.statCardLabel}>Total Storage</p>
+                <p className={styles.statCardValue}>{formatSize(totalStorage)}</p>
               </div>
+              <DynamicSvgIcon iconName="server-icon" width={24} height={24} className="text-green-500" />
             </div>
           </Card>
 
-          <Card className={styles.volumeCardWrapper}>
-            <div className="p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className={styles.volumeContent}>Attached</p>
-                  <p className={styles.volumeTitle}>{attachedCount}</p>
-                </div>
-                <DynamicSvgIcon iconName="attach-icon" width={24} height={24} className="text-blue-500" />
+          <Card className={styles.statCard}>
+            <div className={styles.statCardContent}>
+              <div className={styles.statCardLeft}>
+                <p className={styles.statCardLabel}>Attached</p>
+                <p className={styles.statCardValue}>{attachedCount}</p>
               </div>
+              <DynamicSvgIcon iconName="attach-icon" width={24} height={24} className="text-blue-500" />
             </div>
           </Card>
 
-          <Card className={styles.volumeCardWrapper}>
-            <div className="p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className={styles.volumeContent}>Available</p>
-                  <p className={styles.volumeTitle}>{availableCount}</p>
-                </div>
-                <DynamicSvgIcon iconName="check-circle" width={24} height={24} className="text-green-500" />
+          <Card className={styles.statCard}>
+            <div className={styles.statCardContent}>
+              <div className={styles.statCardLeft}>
+                <p className={styles.statCardLabel}>Available</p>
+                <p className={styles.statCardValue}>{availableCount}</p>
               </div>
+              <DynamicSvgIcon iconName="check-circle" width={24} height={24} className="text-green-500" />
             </div>
           </Card>
         </div>
 
-        {/* Tabs and Search */}
-        <Tabs.Root value={selectedTab} onValueChange={setSelectedTab} className={styles.wrapper}>
-          <div className="flex items-center justify-between mb-6">
+        {/* Controls Section */}
+        <div className={styles.controlsSection}>
+          <Tabs.Root value={selectedTab} onValueChange={setSelectedTab} className={styles.tabsWrapper}>
             <Tabs.List className={styles.tabList}>
               <Tabs.Trigger value="all" className={styles.tabListItem}>
                 <DynamicSvgIcon iconName="show-all" width={16} height={16} />
@@ -334,166 +477,174 @@ export default function VolumesPage() {
                 <span>Available</span>
               </Tabs.Trigger>
             </Tabs.List>
+          </Tabs.Root>
 
-            <div className={styles.searchContainer}>
-              <input
-                type="text"
-                placeholder="Search volumes..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className={styles.searchInput}
-              />
-            </div>
+          <div className={styles.searchContainer}>
+            <input
+              type="text"
+              placeholder="Search volumes..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className={styles.searchInput}
+            />
           </div>
+        </div>
 
+        {/* Content */}
+        <Tabs.Root value={selectedTab} onValueChange={setSelectedTab}>
           <Tabs.Content value={selectedTab} className={styles.tabContent}>
             {filteredVolumes.length === 0 ? (
               <div className={styles.emptyStateContainer}>
-                <Card className={styles.volumeCardWrapper}>
-                  <div className="p-12 text-center">
-                    <DynamicSvgIcon iconName="disk" width={48} height={48} className="mx-auto mb-4 opacity-50" />
-                    <h3 className={styles.volumeTitle}>No volumes found</h3>
-                    <p className={styles.volumeContent}>
-                      {searchTerm
-                        ? 'No volumes match your search criteria.'
-                        : 'Create your first volume to get started.'}
-                    </p>
-                  </div>
+                <Card className={styles.emptyStateCard}>
+                  <DynamicSvgIcon iconName="disk" width={48} height={48} className={styles.emptyStateIcon} />
+                  <h3 className={styles.emptyStateTitle}>No volumes found</h3>
+                  <p className={styles.emptyStateDescription}>
+                    {searchTerm ? 'No volumes match your search criteria.' : 'Create your first volume to get started.'}
+                  </p>
                 </Card>
               </div>
             ) : (
-              <Card className={styles.volumeCardWrapper}>
-                <div className={styles.tableContainer}>
-                  <table className={styles.volumeTable}>
-                    <thead className={styles.volumeTableHeader}>
-                      <tr>
-                        <th className={styles.volumeTableCell}>Name</th>
-                        <th className={styles.volumeTableCell}>Size</th>
-                        <th className={styles.volumeTableCell}>Type</th>
-                        <th className={styles.volumeTableCell}>Status</th>
-                        <th className={styles.volumeTableCell}>Region</th>
-                        <th className={styles.volumeTableCell}>Bootable</th>
-                        <th className={styles.volumeTableCell}>Created</th>
-                        <th className={styles.volumeTableCell}>Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filteredVolumes.map((volume) => (
-                        <tr key={volume.id}>
-                          <td className={styles.volumeTableCell}>
-                            <div>
-                              <div className="font-medium text-white">{volume.name}</div>
-                              <div className="text-sm text-gray-400">ID: {volume.id}</div>
-                              <div className="text-xs text-gray-500">Hyperstack: {volume.hyperstack_volume_id}</div>
-                            </div>
-                          </td>
-                          <td className={styles.volumeTableCell}>{formatSize(volume.size)}</td>
-                          <td className={styles.volumeTableCell}>
-                            <span className="text-sm">{getDisplayType(volume.type)}</span>
-                            <div className="text-xs text-gray-400">{volume.type}</div>
-                          </td>
-                          <td className={styles.volumeTableCell}>{getStatusBadge(volume.status)}</td>
-                          <td className={styles.volumeTableCell}>{volume.region}</td>
-                          <td className={styles.volumeTableCell}>
+              <Card className={styles.tableContainer}>
+                <table className={styles.volumeTable}>
+                  <thead className={styles.volumeTableHeader}>
+                    <tr>
+                      <th className={styles.volumeTableCell}>Name</th>
+                      <th className={styles.volumeTableCell}>Size</th>
+                      <th className={styles.volumeTableCell}>Type</th>
+                      <th className={styles.volumeTableCell}>Status</th>
+                      <th className={styles.volumeTableCell}>Region</th>
+                      <th className={styles.volumeTableCell}>Bootable</th>
+                      <th className={styles.volumeTableCell}>Created</th>
+                      <th className={styles.volumeTableCell}>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredVolumes.map((volume) => (
+                      <tr key={volume.id} className={styles.volumeTableRow}>
+                        <td className={styles.volumeTableCell}>
+                          <div className={styles.volumeNameContainer}>
+                            <div className={styles.volumeName}>{volume.name}</div>
+                            <div className={styles.volumeId}>ID: {volume.id}</div>
+                            <div className={styles.volumeHyperstackId}>Hyperstack: {volume.hyperstack_volume_id}</div>
+                          </div>
+                        </td>
+                        <td className={styles.volumeTableCell}>
+                          <div className={styles.sizeContainer}>
+                            <div className={styles.sizeMain}>{formatSize(volume.size)}</div>
+                          </div>
+                        </td>
+                        <td className={styles.volumeTableCell}>
+                          <div className={styles.typeContainer}>
+                            <div className={styles.typeMain}>{getDisplayType(volume.type)}</div>
+                            <div className={styles.typeDetail}>{volume.type}</div>
+                          </div>
+                        </td>
+                        <td className={styles.volumeTableCell}>{getStatusBadge(volume.status)}</td>
+                        <td className={styles.volumeTableCell}>{volume.region}</td>
+                        <td className={styles.volumeTableCell}>
+                          <div className={styles.bootableIndicator}>
                             {volume.bootable ? (
-                              <span className="inline-flex items-center gap-1 text-green-400">
+                              <span className={styles.bootableYes}>
                                 <DynamicSvgIcon iconName="check-circle" width={12} height={12} />
                                 Yes
                               </span>
                             ) : (
-                              <span className="text-gray-500">No</span>
+                              <span className={styles.bootableNo}>No</span>
                             )}
-                          </td>
-                          <td className={styles.volumeTableCell}>{formatDate(volume.createdAt)}</td>
-                          <td className={styles.volumeTableCell}>
-                            <div className="flex items-center gap-2">
-                              <button className={styles.actionButton} title="Edit">
-                                <DynamicSvgIcon iconName="edit-icon" width={14} height={14} />
-                              </button>
-                              <button
-                                className={styles.actionButton}
-                                title={volume.status === 'attached' || volume.status === 'in-use' ? 'Detach' : 'Attach'}
-                              >
-                                <DynamicSvgIcon
-                                  iconName={
-                                    volume.status === 'attached' || volume.status === 'in-use'
-                                      ? 'detach-icon'
-                                      : 'attach-icon'
-                                  }
-                                  width={14}
-                                  height={14}
-                                />
-                              </button>
-                              <button
-                                className={styles.actionButtonDelete}
-                                title="Delete"
-                                onClick={() => handleDeleteVolume(volume)}
-                                disabled={volume.status === 'deleting'}
-                              >
-                                <DynamicSvgIcon iconName="delete-icon" width={14} height={14} />
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                          </div>
+                        </td>
+                        <td className={styles.volumeTableCell}>{formatDate(volume.createdAt)}</td>
+                        <td className={styles.volumeTableCell}>
+                          <div className={styles.actionsContainer}>
+                            <button className={styles.actionButton} title="Edit">
+                              <DynamicSvgIcon iconName="edit-icon" width={14} height={14} />
+                            </button>
+                            <button
+                              className={styles.actionButton}
+                              title={volume.status === 'attached' || volume.status === 'in-use' ? 'Detach' : 'Attach'}
+                            >
+                              <DynamicSvgIcon
+                                iconName={
+                                  volume.status === 'attached' || volume.status === 'in-use'
+                                    ? 'detach-icon'
+                                    : 'attach-icon'
+                                }
+                                width={14}
+                                height={14}
+                              />
+                            </button>
+                            <button
+                              className={styles.actionButtonDelete}
+                              title="Delete"
+                              onClick={() => handleDeleteVolume(volume)}
+                              disabled={volume.status === 'deleting'}
+                            >
+                              <DynamicSvgIcon iconName="delete-icon" width={14} height={14} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </Card>
             )}
           </Tabs.Content>
         </Tabs.Root>
       </div>
 
-      {/* Create Volume Dialog */}
+      {/* Create Volume Modal - Styled like SSH Key Modal */}
       <Dialog.Root open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
         <Dialog.Portal>
-          <Dialog.Overlay className={styles.dialogOverlay} />
-          <Dialog.Content
-            className={styles.dialogContent}
-            style={{ maxWidth: '600px', maxHeight: '90vh', overflow: 'auto' }}
-          >
-            <Dialog.Title className={styles.modalTitle}>Create New Volume</Dialog.Title>
-            <Dialog.Description className={styles.modalDescription}>
-              Create a new storage volume for your instances.
-            </Dialog.Description>
+          <Dialog.Overlay className={styles.modalOverlay} />
+          <Dialog.Content className={styles.modalContent}>
+            <Theme>
+              <Dialog.Title className={styles.modalTitle}>Create New Volume</Dialog.Title>
+              <Dialog.Description className={styles.modalDescription}>
+                Create a new storage volume for your GPU instances
+              </Dialog.Description>
 
-            <div className="space-y-4 mt-6">
-              {/* Volume Name */}
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">Volume Name *</label>
+                <label className={`${styles.formLabel} ${styles.requiredField}`}>Volume Name</label>
                 <input
                   type="text"
+                  className={styles.formInput}
+                  placeholder="e.g., My Storage Volume"
                   value={createForm.name}
-                  onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })}
-                  placeholder="Enter volume name"
-                  className="w-full px-3 py-2 bg-gray-800 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  onChange={(e) => handleFormDataChange('name', e.target.value)}
                 />
               </div>
 
-              {/* Region */}
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">Region *</label>
-                <select
-                  value={createForm.region}
-                  onChange={(e) => setCreateForm({ ...createForm, region: e.target.value })}
-                  className="w-full px-3 py-2 bg-gray-800 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                >
-                  {REGIONS.map((region) => (
-                    <option key={region.value} value={region.value}>
-                      {region.label}
-                    </option>
-                  ))}
-                </select>
+                {isLoadingRegions ? (
+                  <div className={styles.loadingRegions}>
+                    <div className={styles.loadingDots}>
+                      <span></span>
+                      <span></span>
+                      <span></span>
+                    </div>
+                    <div>Loading regions...</div>
+                  </div>
+                ) : (
+                  <FormSelect
+                    id="region"
+                    name="region"
+                    items={regionItems}
+                    label="Region"
+                    required
+                    value={createForm.region}
+                    onChange={handleRegionChange}
+                    className={styles.selectBox}
+                  />
+                )}
               </div>
 
-              {/* Volume Type */}
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">Volume Type *</label>
+                <label className={`${styles.formLabel} ${styles.requiredField}`}>Volume Type</label>
                 <select
                   value={createForm.volume_type}
-                  onChange={(e) => setCreateForm({ ...createForm, volume_type: e.target.value })}
-                  className="w-full px-3 py-2 bg-gray-800 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  onChange={(e) => handleFormDataChange('volume_type', e.target.value)}
+                  className={styles.formInput}
                 >
                   {volumeTypes.map((type) => (
                     <option key={type} value={type}>
@@ -503,74 +654,77 @@ export default function VolumesPage() {
                 </select>
               </div>
 
-              {/* Size */}
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">Size (GB) *</label>
+                <label className={`${styles.formLabel} ${styles.requiredField}`}>Size (GB)</label>
                 <input
                   type="number"
-                  value={createForm.size}
-                  onChange={(e) => setCreateForm({ ...createForm, size: Number.parseInt(e.target.value) || 0 })}
+                  className={styles.formInput}
                   min="1"
                   max="10000"
                   placeholder="100"
-                  className="w-full px-3 py-2 bg-gray-800 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  value={createForm.size}
+                  onChange={(e) => handleFormDataChange('size', Number.parseInt(e.target.value) || 0)}
                 />
-                <p className="text-xs text-gray-400 mt-1">Minimum: 1 GB, Maximum: 10,000 GB</p>
+                <p className={styles.formHint}>Minimum: 1 GB, Maximum: 10,000 GB</p>
               </div>
 
-              {/* Image */}
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">Base Image *</label>
-                <select
-                  value={createForm.image_id}
-                  onChange={(e) => setCreateForm({ ...createForm, image_id: Number.parseInt(e.target.value) })}
-                  className="w-full px-3 py-2 bg-gray-800 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                >
-                  {IMAGES.map((image) => (
-                    <option key={image.value} value={image.value}>
-                      {image.label}
-                    </option>
-                  ))}
-                </select>
+                {isLoadingImages ? (
+                  <div className={styles.loadingRegions}>
+                    <div className={styles.loadingDots}>
+                      <span></span>
+                      <span></span>
+                      <span></span>
+                    </div>
+                    <div>Loading images...</div>
+                  </div>
+                ) : (
+                  <FormSelect
+                    id="image"
+                    name="image"
+                    items={imageItems}
+                    label="Base Image"
+                    required
+                    value={createForm.image_id.toString()}
+                    onChange={handleImageChange}
+                    className={styles.selectBox}
+                  />
+                )}
               </div>
 
-              {/* Description */}
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">Description</label>
+                <label className={styles.formLabel}>Description</label>
                 <textarea
-                  value={createForm.description}
-                  onChange={(e) => setCreateForm({ ...createForm, description: e.target.value })}
+                  className={styles.formTextarea}
                   placeholder="Optional description for this volume"
-                  rows={3}
-                  className="w-full px-3 py-2 bg-gray-800 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                  value={createForm.description}
+                  onChange={(e) => handleFormDataChange('description', e.target.value)}
                 />
               </div>
-            </div>
 
-            <div className="flex justify-end gap-3 mt-8">
-              <Dialog.Close asChild>
-                <button className={styles.cancelButton} disabled={isCreating}>
+              <div className={styles.modalFooter}>
+                <button
+                  className={styles.buttonSecondary}
+                  onClick={() => setCreateDialogOpen(false)}
+                  disabled={isCreating}
+                >
                   Cancel
                 </button>
+                <button
+                  className={styles.button}
+                  onClick={handleCreateVolume}
+                  disabled={isCreating || !createForm.name || !createForm.region}
+                >
+                  {isCreating ? 'Creating...' : 'Create Volume'}
+                </button>
+              </div>
+
+              <Dialog.Close asChild>
+                <button className={styles.closeButton} aria-label="Close">
+                  <Cross2Icon />
+                </button>
               </Dialog.Close>
-              <button
-                className={styles.createButton}
-                onClick={handleCreateVolume}
-                disabled={isCreating || !createForm.name.trim()}
-              >
-                {isCreating ? (
-                  <>
-                    <span className={styles.statusSpinner}></span>
-                    Creating...
-                  </>
-                ) : (
-                  <>
-                    <DynamicSvgIcon iconName="pluscircle-icon" width={16} height={16} />
-                    Create Volume
-                  </>
-                )}
-              </button>
-            </div>
+            </Theme>
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
@@ -578,25 +732,38 @@ export default function VolumesPage() {
       {/* Delete Confirmation Dialog */}
       <Dialog.Root open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <Dialog.Portal>
-          <Dialog.Overlay className={styles.dialogOverlay} />
-          <Dialog.Content className={styles.dialogContent}>
-            <Dialog.Title className={styles.modalTitle}>Delete Volume</Dialog.Title>
-            <Dialog.Description className={styles.modalDescription}>
-              {'Are you sure you want to delete the volume "'}
-              {volumeToDelete?.name}
-              {'?" This action cannot be undone.'}
-            </Dialog.Description>
-            <div className="flex justify-end gap-3 mt-6">
+          <Dialog.Overlay className={styles.modalOverlay} />
+          <Dialog.Content className={styles.modalContent}>
+            <Theme>
+              <Dialog.Title className={styles.modalTitle}>Delete Volume</Dialog.Title>
+              <Dialog.Description className={styles.modalDescription}>
+                Are you sure you want to delete the volume "{volumeToDelete?.name}"? This action cannot be undone.
+              </Dialog.Description>
+
+              <div className={styles.modalFooter}>
+                <button
+                  className={styles.buttonSecondary}
+                  onClick={() => setDeleteDialogOpen(false)}
+                  disabled={loading}
+                >
+                  Cancel
+                </button>
+                <button className={styles.buttonDanger} onClick={confirmDelete} disabled={loading}>
+                  {loading ? 'Deleting...' : 'Delete Volume'}
+                </button>
+              </div>
+
               <Dialog.Close asChild>
-                <button className={styles.cancelButton}>Cancel</button>
+                <button className={styles.closeButton} aria-label="Close">
+                  <Cross2Icon />
+                </button>
               </Dialog.Close>
-              <button className={styles.deleteButton} onClick={confirmDelete}>
-                Delete Volume
-              </button>
-            </div>
+            </Theme>
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
     </div>
   )
 }
+
+export default VolumesPage
