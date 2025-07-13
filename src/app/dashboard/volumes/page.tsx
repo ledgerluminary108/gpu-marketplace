@@ -5,6 +5,7 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { Cross2Icon } from '@radix-ui/react-icons'
 import * as Tabs from '@radix-ui/react-tabs'
 import { Theme } from '@radix-ui/themes'
+import { getImageAction } from '@/api/ImageProvider'
 import { getRegionAction } from '@/api/RegionProvider'
 import { getVolumes, createVolume, getVolumeTypes, type Volume, type CreateVolumeParams } from '@/api/VolumeProvider'
 import { Card } from '@/components/card/Card'
@@ -23,13 +24,21 @@ interface Region {
   green_status?: string
 }
 
-// Available images (you might want to fetch this from an API)
-const IMAGES = [
-  { value: 225, label: 'Ubuntu 20.04 LTS' },
-  { value: 226, label: 'Ubuntu 22.04 LTS' },
-  { value: 227, label: 'CentOS 7' },
-  { value: 228, label: 'Windows Server 2019' }
-]
+// Image interface from ImageProvider - using unknown for labels to avoid conflicts
+interface ImageDetails {
+  id: number
+  name: string
+  region_name: string
+  type: string
+  version: string
+  size: number
+  display_size: string
+  description: string | null
+  snapshot: null
+  is_public: boolean
+  created_at: string
+  labels: unknown[]
+}
 
 // Icons
 const GreenIcon = () => <span className="inline-block w-3 h-3 rounded-full bg-green-500 mr-1" title="Green Energy" />
@@ -38,8 +47,12 @@ export default function VolumesPage() {
   const { user, isLoading: userLoading } = useUser()
   const [volumes, setVolumes] = useState<Volume[]>([])
   const [volumeTypes, setVolumeTypes] = useState<string[]>([])
+  const [volumeTypeItems, setVolumeTypeItems] = useState<SelectItem[]>([])
   const [regions, setRegions] = useState<Region[]>([])
   const [regionItems, setRegionItems] = useState<SelectItem[]>([])
+  const [allImages, setAllImages] = useState<ImageDetails[]>([])
+  const [filteredImages, setFilteredImages] = useState<ImageDetails[]>([])
+  const [imageItems, setImageItems] = useState<SelectItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
@@ -49,6 +62,7 @@ export default function VolumesPage() {
   const [volumeToDelete, setVolumeToDelete] = useState<Volume | null>(null)
   const [isCreating, setIsCreating] = useState(false)
   const [isLoadingRegions, setIsLoadingRegions] = useState(false)
+  const [isLoadingImages, setIsLoadingImages] = useState(false)
 
   // Create volume form state
   const [createForm, setCreateForm] = useState<CreateVolumeParams>({
@@ -76,6 +90,117 @@ export default function VolumesPage() {
       Snackbar({ message: 'Failed to fetch regions', type: 'error' })
     } finally {
       setIsLoadingRegions(false)
+    }
+  }
+
+  // Fetch images from backend
+  const fetchImages = async () => {
+    try {
+      setIsLoadingImages(true)
+      const response = await getImageAction()
+      if (response.data && response.data.images) {
+        // Flatten images from all regions
+        const allImagesData: ImageDetails[] = []
+        response.data.images.forEach((regionGroup) => {
+          // Map the API response to our ImageDetails interface
+          const mappedImages: ImageDetails[] = regionGroup.images.map((image) => ({
+            id: image.id,
+            name: image.name,
+            region_name: image.region_name,
+            type: image.type,
+            version: image.version,
+            size: image.size,
+            display_size: image.display_size,
+            description: image.description,
+            snapshot: image.snapshot,
+            is_public: image.is_public,
+            created_at: image.created_at,
+            labels: image.labels || []
+          }))
+          allImagesData.push(...mappedImages)
+        })
+
+        // Remove duplicates based on image id and region combination
+        const uniqueImages = allImagesData.filter(
+          (image, index, self) =>
+            index === self.findIndex((img) => img.id === image.id && img.region_name === image.region_name)
+        )
+
+        setAllImages(uniqueImages)
+
+        // Set default image if available
+        if (uniqueImages.length > 0) {
+          setCreateForm((prev) => ({ ...prev, image_id: uniqueImages[0].id }))
+        }
+      } else {
+        console.error('Unexpected image response format:', response)
+        Snackbar({ message: 'Failed to parse images data', type: 'error' })
+      }
+    } catch (error) {
+      console.error('Failed to fetch images:', error)
+      Snackbar({ message: 'Failed to fetch images', type: 'error' })
+      // Fallback to default images if API fails
+      const fallbackImages: ImageDetails[] = [
+        {
+          id: 225,
+          name: 'Ubuntu 20.04 LTS',
+          region_name: '',
+          type: 'ubuntu',
+          version: '20.04',
+          size: 0,
+          display_size: '',
+          description: null,
+          snapshot: null,
+          is_public: true,
+          created_at: '',
+          labels: []
+        },
+        {
+          id: 226,
+          name: 'Ubuntu 22.04 LTS',
+          region_name: '',
+          type: 'ubuntu',
+          version: '22.04',
+          size: 0,
+          display_size: '',
+          description: null,
+          snapshot: null,
+          is_public: true,
+          created_at: '',
+          labels: []
+        },
+        {
+          id: 227,
+          name: 'CentOS 7',
+          region_name: '',
+          type: 'centos',
+          version: '7',
+          size: 0,
+          display_size: '',
+          description: null,
+          snapshot: null,
+          is_public: true,
+          created_at: '',
+          labels: []
+        },
+        {
+          id: 228,
+          name: 'Windows Server 2019',
+          region_name: '',
+          type: 'windows',
+          version: '2019',
+          size: 0,
+          display_size: '',
+          description: null,
+          snapshot: null,
+          is_public: true,
+          created_at: '',
+          labels: []
+        }
+      ]
+      setAllImages(fallbackImages)
+    } finally {
+      setIsLoadingImages(false)
     }
   }
 
@@ -125,6 +250,7 @@ export default function VolumesPage() {
     fetchVolumes()
     fetchVolumeTypes()
     fetchRegions()
+    fetchImages()
   }, [])
 
   // Convert regions to SelectItem format for FormSelect (similar to SSH key modal)
@@ -141,6 +267,47 @@ export default function VolumesPage() {
       setRegionItems(items)
     }
   }, [regions])
+
+  // Convert volume types to SelectItem format for FormSelect
+  useEffect(() => {
+    if (volumeTypes.length > 0) {
+      const items: SelectItem[] = volumeTypes.map((type) => ({
+        label: type,
+        name: type
+      }))
+      setVolumeTypeItems(items)
+    }
+  }, [volumeTypes])
+
+  // Filter images based on selected region
+  useEffect(() => {
+    if (allImages.length > 0 && createForm.region) {
+      const regionFilteredImages = allImages.filter(
+        (image) => image.region_name === createForm.region || image.region_name === ''
+      )
+      setFilteredImages(regionFilteredImages)
+
+      // Update image_id if current selection is not available in the filtered region
+      const currentImageAvailable = regionFilteredImages.some((image) => image.id === createForm.image_id)
+
+      if (!currentImageAvailable && regionFilteredImages.length > 0) {
+        setCreateForm((prev) => ({ ...prev, image_id: regionFilteredImages[0].id }))
+      }
+    } else {
+      setFilteredImages(allImages)
+    }
+  }, [allImages, createForm.region, createForm.image_id])
+
+  // Convert filtered images to SelectItem format for FormSelect
+  useEffect(() => {
+    if (filteredImages.length > 0) {
+      const items: SelectItem[] = filteredImages.map((image) => ({
+        label: `${image.name}${image.version ? ` ${image.version}` : ''}`,
+        name: image.id.toString()
+      }))
+      setImageItems(items)
+    }
+  }, [filteredImages])
 
   // Set default region when regions are loaded (similar to SSH key modal)
   useEffect(() => {
@@ -242,7 +409,7 @@ export default function VolumesPage() {
           description: '',
           volume_type: volumeTypes.length > 0 ? volumeTypes[0] : 'Cloud-SSD',
           size: 100,
-          image_id: 225
+          image_id: allImages.length > 0 ? allImages[0].id : 225
         })
       }
     } catch (err) {
@@ -300,7 +467,15 @@ export default function VolumesPage() {
   }
 
   const handleRegionChange = (value: string) => {
-    handleFormDataChange('region', value)
+    setCreateForm((prev) => ({ ...prev, region: value }))
+  }
+
+  const handleVolumeTypeChange = (value: string) => {
+    handleFormDataChange('volume_type', value)
+  }
+
+  const handleImageChange = (value: string) => {
+    handleFormDataChange('image_id', Number.parseInt(value))
   }
 
   const totalVolumes = volumes.length
@@ -544,7 +719,7 @@ export default function VolumesPage() {
               </Dialog.Description>
 
               <div>
-                <label className={`${styles.formLabel} ${styles.requiredField}`}>Volume Name</label>
+                <label className={`${styles.formLabel} ${styles.requiredField}`}>Name</label>
                 <input
                   type="text"
                   className={styles.formInput}
@@ -578,20 +753,16 @@ export default function VolumesPage() {
                 )}
               </div>
 
-              <div>
-                <label className={`${styles.formLabel} ${styles.requiredField}`}>Volume Type</label>
-                <select
-                  value={createForm.volume_type}
-                  onChange={(e) => handleFormDataChange('volume_type', e.target.value)}
-                  className={styles.formInput}
-                >
-                  {volumeTypes.map((type) => (
-                    <option key={type} value={type}>
-                      {type}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <FormSelect
+                id="volume_type"
+                name="volume_type"
+                items={volumeTypeItems}
+                label="Volume Type"
+                required
+                value={createForm.volume_type}
+                onChange={handleVolumeTypeChange}
+                className={styles.selectBox}
+              />
 
               <div>
                 <label className={`${styles.formLabel} ${styles.requiredField}`}>Size (GB)</label>
@@ -608,18 +779,27 @@ export default function VolumesPage() {
               </div>
 
               <div>
-                <label className={`${styles.formLabel} ${styles.requiredField}`}>Base Image</label>
-                <select
-                  value={createForm.image_id}
-                  onChange={(e) => handleFormDataChange('image_id', Number.parseInt(e.target.value))}
-                  className={styles.formInput}
-                >
-                  {IMAGES.map((image) => (
-                    <option key={image.value} value={image.value}>
-                      {image.label}
-                    </option>
-                  ))}
-                </select>
+                {isLoadingImages ? (
+                  <div className={styles.loadingRegions}>
+                    <div className={styles.loadingDots}>
+                      <span></span>
+                      <span></span>
+                      <span></span>
+                    </div>
+                    <div>Loading images...</div>
+                  </div>
+                ) : (
+                  <FormSelect
+                    id="image_id"
+                    name="image_id"
+                    items={imageItems}
+                    label="Base Image"
+                    required
+                    value={createForm.image_id.toString()}
+                    onChange={handleImageChange}
+                    className={styles.selectBox}
+                  />
+                )}
               </div>
 
               <div>
@@ -667,7 +847,8 @@ export default function VolumesPage() {
             <Theme>
               <Dialog.Title className={styles.modalTitle}>Delete Volume</Dialog.Title>
               <Dialog.Description className={styles.modalDescription}>
-                Are you sure you want to delete the volume &quot;{volumeToDelete?.name}&quot;? This action cannot be undone.
+                Are you sure you want to delete the volume &quot;{volumeToDelete?.name}&quot;? This action cannot be
+                undone.
               </Dialog.Description>
 
               <div className={styles.modalFooter}>
