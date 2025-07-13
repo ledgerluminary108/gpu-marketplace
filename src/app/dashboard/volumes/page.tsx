@@ -5,8 +5,8 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { Cross2Icon } from '@radix-ui/react-icons'
 import * as Tabs from '@radix-ui/react-tabs'
 import { Theme } from '@radix-ui/themes'
-import { getRegionAction } from '@/api/RegionProvider'
 import { getImageAction } from '@/api/ImageProvider'
+import { getRegionAction } from '@/api/RegionProvider'
 import { getVolumes, createVolume, getVolumeTypes, type Volume, type CreateVolumeParams } from '@/api/VolumeProvider'
 import { Card } from '@/components/card/Card'
 import DynamicSvgIcon from '@/components/icons/DynamicSvgIcon'
@@ -24,7 +24,7 @@ interface Region {
   green_status?: string
 }
 
-// Image interface from ImageProvider
+// Image interface from ImageProvider - using unknown for labels to avoid conflicts
 interface ImageDetails {
   id: number
   name: string
@@ -37,7 +37,7 @@ interface ImageDetails {
   snapshot: null
   is_public: boolean
   created_at: string
-  labels: any[]
+  labels: unknown[]
 }
 
 // Icons
@@ -102,7 +102,22 @@ export default function VolumesPage() {
         // Flatten images from all regions
         const allImagesData: ImageDetails[] = []
         response.data.images.forEach((regionGroup) => {
-          allImagesData.push(...regionGroup.images)
+          // Map the API response to our ImageDetails interface
+          const mappedImages: ImageDetails[] = regionGroup.images.map((image) => ({
+            id: image.id,
+            name: image.name,
+            region_name: image.region_name,
+            type: image.type,
+            version: image.version,
+            size: image.size,
+            display_size: image.display_size,
+            description: image.description,
+            snapshot: image.snapshot,
+            is_public: image.is_public,
+            created_at: image.created_at,
+            labels: image.labels || []
+          }))
+          allImagesData.push(...mappedImages)
         })
 
         // Remove duplicates based on image id and region combination
