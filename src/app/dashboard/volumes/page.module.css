@@ -686,6 +686,116 @@
   }
 }
 
+/* Pricing Section Styles */
+.pricingSection {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.pricingSectionTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0 0 16px 0;
+}
+
+.pricingDetails {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pricingRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.pricingRow:last-child {
+  border-bottom: none;
+}
+
+.pricingLabel {
+  color: var(--textSoft);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.pricingValue {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.pricingValueContainer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.currentPrice {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.loadingPricing {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 0;
+  color: var(--textSoft);
+  font-size: 14px;
+  justify-content: center;
+}
+
+.balanceCheck {
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 6px;
+  padding: 16px;
+  margin-top: 16px;
+}
+
+.balanceRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.balanceLabel {
+  color: var(--textSoft);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.balanceValue {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.insufficientBalance {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #ef4444;
+  font-size: 12px;
+  font-weight: 500;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  border-radius: 6px;
+  padding: 8px;
+}
+
 /* Modal Footer */
 .modalFooter {
   display: flex;
@@ -820,6 +930,18 @@
   .buttonDanger {
     width: 100%;
     justify-content: center;
+  }
+
+  .pricingRow {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .balanceRow {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
   }
 }
 
