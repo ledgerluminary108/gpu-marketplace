@@ -8,7 +8,14 @@ import { Theme } from '@radix-ui/themes'
 import { getImageAction } from '@/api/ImageProvider'
 import { getPriceBook } from '@/api/PriceBook'
 import { getRegionAction } from '@/api/RegionProvider'
-import { getVolumes, createVolume, getVolumeTypes, type Volume, type CreateVolumeParams } from '@/api/VolumeProvider'
+import {
+  getVolumes,
+  createVolume,
+  getVolumeTypes,
+  deleteVolume,
+  type Volume,
+  type CreateVolumeParams
+} from '@/api/VolumeProvider'
 import { Card } from '@/components/card/Card'
 import DynamicSvgIcon from '@/components/icons/DynamicSvgIcon'
 import { FormSelect, type SelectItem } from '@/components/select/FormSelect'
@@ -77,6 +84,7 @@ export default function VolumesPage() {
   const [isLoadingRegions, setIsLoadingRegions] = useState(false)
   const [isLoadingImages, setIsLoadingImages] = useState(false)
   const [isLoadingPrices, setIsLoadingPrices] = useState(false)
+  const [isDeleting, setIsDeleting] = useState(false)
 
   // Create volume form state
   const [createForm, setCreateForm] = useState<CreateVolumeParams>({
@@ -457,13 +465,32 @@ export default function VolumesPage() {
     setDeleteDialogOpen(true)
   }
 
-  const confirmDelete = () => {
-    if (volumeToDelete) {
-      // For now, just remove from local state
-      // TODO: Implement actual delete API call
+  const confirmDelete = async () => {
+    if (!volumeToDelete) return
+
+    try {
+      setIsDeleting(true)
+      setError(null)
+
+      // Call the delete API
+      const response = await deleteVolume(volumeToDelete.id)
+
+      // Remove from local state on success
       setVolumes(volumes.filter((v) => v.id !== volumeToDelete.id))
+
+      // Show success message
+      Snackbar({ message: response.message || 'Volume deleted successfully' })
+
+      // Close dialog and reset state
       setDeleteDialogOpen(false)
       setVolumeToDelete(null)
+    } catch (err) {
+      console.error('Error deleting volume:', err)
+      const errorMessage = err instanceof Error ? err.message : 'Failed to delete volume'
+      setError(errorMessage)
+      Snackbar({ message: errorMessage, type: 'error' })
+    } finally {
+      setIsDeleting(false)
     }
   }
 
@@ -783,7 +810,7 @@ export default function VolumesPage() {
                               className={styles.actionButtonDelete}
                               title="Delete"
                               onClick={() => handleDeleteVolume(volume)}
-                              disabled={volume.status === 'deleting'}
+                              disabled={volume.status === 'deleting' || loading}
                             >
                               <DynamicSvgIcon iconName="delete-icon" width={14} height={14} />
                             </button>
@@ -1005,12 +1032,12 @@ export default function VolumesPage() {
                 <button
                   className={styles.buttonSecondary}
                   onClick={() => setDeleteDialogOpen(false)}
-                  disabled={loading}
+                  disabled={isDeleting}
                 >
                   Cancel
                 </button>
-                <button className={styles.buttonDanger} onClick={confirmDelete} disabled={loading}>
-                  {loading ? 'Deleting...' : 'Delete Volume'}
+                <button className={styles.buttonDanger} onClick={confirmDelete} disabled={isDeleting}>
+                  {isDeleting ? 'Deleting...' : 'Delete Volume'}
                 </button>
               </div>
 
