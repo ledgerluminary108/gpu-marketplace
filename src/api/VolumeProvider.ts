@@ -207,5 +207,61 @@ export const createVolume = async (params: CreateVolumeParams): Promise<CreateVo
   }
 }
 
+// Function to delete a volume
+export const deleteVolume = async (volumeId: number): Promise<{ message: string }> => {
+  try {
+    const url = `${process.env.NEXT_PUBLIC_BACKEND_API_URL}/gpus/volume`
+    const token = localStorage.getItem('authToken')
+
+    if (!token) {
+      throw new Error('Authentication token not found. Please log in again.')
+    }
+
+    const result: AxiosResponse<{ message: string }> = await axios.delete(url, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      },
+      data: {
+        volume_id: volumeId
+      }
+    })
+
+    return result.data
+  } catch (error: unknown) {
+    console.error('Delete volume error:', error instanceof Error ? error.message : 'Unknown error')
+
+    if (axios.isAxiosError(error)) {
+      if (error.response) {
+        const statusCode = error.response.status
+        const errorData = error.response.data as { message?: string }
+        const errorMessage = errorData?.message || 'Failed to delete volume'
+
+        if (statusCode === 400) {
+          throw new Error(`Invalid request: ${errorMessage}`)
+        } else if (statusCode === 401) {
+          throw new Error('Authentication required. Please log in again.')
+        } else if (statusCode === 403) {
+          throw new Error("You don't have permission to delete this volume.")
+        } else if (statusCode === 404) {
+          throw new Error('Volume not found.')
+        } else if (statusCode >= 500) {
+          throw new Error('Server error. Please try again later.')
+        } else {
+          throw new Error(errorMessage)
+        }
+      } else if (error.request) {
+        throw new Error('No response from server. Please check your connection.')
+      } else {
+        throw new Error(`Request error: ${error.message}`)
+      }
+    } else if (error instanceof Error) {
+      throw new Error(error.message || 'Failed to delete volume')
+    } else {
+      throw new Error('Failed to delete volume')
+    }
+  }
+}
+
 // Export the interfaces for use in other components
 export type { Volume, GetVolumesResponse, CreateVolumeParams, CreateVolumeResponse, VolumeTypesResponse }
