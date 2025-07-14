@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Cross2Icon } from '@radix-ui/react-icons'
 import * as Tabs from '@radix-ui/react-tabs'
@@ -8,6 +8,7 @@ import { Theme } from '@radix-ui/themes'
 import { getImageAction } from '@/api/ImageProvider'
 import { getPriceBook } from '@/api/PriceBook'
 import { getRegionAction } from '@/api/RegionProvider'
+import { getUserData } from '@/api/User'
 import {
   getVolumes,
   createVolume,
@@ -21,6 +22,7 @@ import DynamicSvgIcon from '@/components/icons/DynamicSvgIcon'
 import { FormSelect, type SelectItem } from '@/components/select/FormSelect'
 import { Snackbar } from '@/components/snackbar/SnackBar'
 import { useUser } from '@/context/UserContext'
+import { initializeSocket, joinUserRoom } from '@/utils/socket'
 import styles from './page.module.css'
 
 // Region interface to match the SSH key modal
@@ -59,6 +61,13 @@ interface PriceItem {
   end_time: string | null
 }
 
+// Volume status update interface for socket
+interface VolumeStatusUpdate {
+  volume_id: number
+  hyperstack_volume_id: number
+  status: string
+}
+
 // Icons
 const GreenIcon = () => <span className="inline-block w-3 h-3 rounded-full bg-green-500 mr-1" title="Green Energy" />
 
@@ -85,6 +94,7 @@ export default function VolumesPage() {
   const [isLoadingImages, setIsLoadingImages] = useState(false)
   const [isLoadingPrices, setIsLoadingPrices] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
+  const [userId, setUserId] = useState<number | null>(null)
 
   // Create volume form state
   const [createForm, setCreateForm] = useState<CreateVolumeParams>({
@@ -95,6 +105,89 @@ export default function VolumesPage() {
     size: 100,
     image_id: 225
   })
+
+  // Fetch user data to get the user ID for socket connection
+  const fetchUserData = useCallback(async () => {
+    try {
+      const response = await getUserData()
+      if (response && response.user && response.user.id) {
+        setUserId(response.user.id)
+        return response.user.id
+      }
+    } catch (error) {
+      console.error('Error fetching user data:', error)
+    }
+    return null
+  }, [])
+
+  // Setup socket connection and join user room
+  const setupSocket = useCallback(async () => {
+    try {
+      // Get user ID if not already set
+      const currentUserId = userId || (await fetchUserData())
+      if (!currentUserId) return undefined
+
+      // Initialize socket and join user room
+      const socket = initializeSocket()
+      joinUserRoom(currentUserId)
+
+      // Listen for volume status updates
+      socket.on('volumeStatusUpdate', (rawData: unknown) => {
+        // Type guard function to validate the data structure
+        const isValidStatusUpdate = (data: unknown): data is VolumeStatusUpdate => {
+          return (
+            typeof data === 'object' &&
+            data !== null &&
+            'volume_id' in data &&
+            'hyperstack_volume_id' in data &&
+            'status' in data &&
+            typeof (data as VolumeStatusUpdate).status === 'string'
+          )
+        }
+
+        // Validate the data before processing
+        if (!isValidStatusUpdate(rawData)) {
+          console.error('Invalid volume status update data:', rawData)
+          return
+        }
+
+        // Now TypeScript knows data is a VolumeStatusUpdate
+        const data: VolumeStatusUpdate = rawData
+
+        console.log('Volume status update received:', data)
+
+        // Update the specific volume in the state without refetching everything
+        setVolumes((prevVolumes) => {
+          return prevVolumes.map((volume) => {
+            if (volume.id === data.volume_id || volume.hyperstack_volume_id === data.hyperstack_volume_id) {
+              // Create updated volume with new status
+              const updatedVolume: Volume = {
+                ...volume,
+                status: data.status as Volume['status']
+              }
+
+              console.log(`Volume ${volume.id} status updated from ${volume.status} to ${data.status}`)
+              return updatedVolume
+            }
+            return volume
+          })
+        })
+
+        // Only show notifications for critical status changes
+        if (data.status === 'error') {
+          Snackbar({ message: 'Volume encountered an error', type: 'error' })
+        }
+      })
+
+      // Return a cleanup function
+      return () => {
+        socket.off('volumeStatusUpdate')
+      }
+    } catch (error) {
+      console.error('Error setting up socket:', error)
+      return undefined
+    }
+  }, [userId, fetchUserData])
 
   // Fetch price book from backend
   const fetchPriceBook = async () => {
@@ -299,13 +392,28 @@ export default function VolumesPage() {
     }
   }
 
+  // Initial setup
   useEffect(() => {
     fetchVolumes()
     fetchVolumeTypes()
     fetchRegions()
     fetchImages()
     fetchPriceBook()
-  }, [])
+
+    // Set up socket connection
+    let cleanupFn: (() => void) | undefined
+
+    setupSocket().then((cleanup) => {
+      cleanupFn = cleanup
+    })
+
+    // Clean up the socket listeners when the component unmounts
+    return () => {
+      if (cleanupFn) {
+        cleanupFn()
+      }
+    }
+  }, [setupSocket])
 
   // Convert regions to SelectItem format for FormSelect (similar to SSH key modal)
   useEffect(() => {
@@ -475,7 +583,7 @@ export default function VolumesPage() {
       // Call the delete API
       const response = await deleteVolume(volumeToDelete.id)
 
-      // Remove from local state on success
+      // Remove the volume from the list immediately
       setVolumes(volumes.filter((v) => v.id !== volumeToDelete.id))
 
       // Show success message
@@ -517,9 +625,10 @@ export default function VolumesPage() {
       const response = await createVolume(createForm)
 
       if (response.volume) {
-        // Add the new volume to the list
-        setVolumes([response.volume, ...volumes])
-        Snackbar({ message: 'Volume created successfully' })
+        // Add the new volume to the list with 'creating' status
+        const newVolume = { ...response.volume, status: 'creating' as Volume['status'] }
+        setVolumes([newVolume, ...volumes])
+        Snackbar({ message: 'Volume creation initiated' })
         setCreateDialogOpen(false)
         // Reset form
         setCreateForm({
@@ -732,8 +841,20 @@ export default function VolumesPage() {
                   <DynamicSvgIcon iconName="disk" width={48} height={48} className={styles.emptyStateIcon} />
                   <h3 className={styles.emptyStateTitle}>No volumes found</h3>
                   <p className={styles.emptyStateDescription}>
-                    {searchTerm ? 'No volumes match your search criteria.' : 'Create your first volume to get started.'}
+                    {searchTerm
+                      ? 'No volumes match your search criteria. Try adjusting your search terms.'
+                      : 'Create your first volume to get started with storage management.'}
                   </p>
+                  {!searchTerm && (
+                    <button
+                      className={styles.createButton}
+                      onClick={() => setCreateDialogOpen(true)}
+                      style={{ marginTop: '16px' }}
+                    >
+                      <DynamicSvgIcon iconName="pluscircle-icon" width={16} height={16} />
+                      <span>Create Volume</span>
+                    </button>
+                  )}
                 </Card>
               </div>
             ) : (
