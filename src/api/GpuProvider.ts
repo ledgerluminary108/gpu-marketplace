@@ -656,14 +656,21 @@ export const getFirewallRules = async (vmId: number | string): Promise<GetFirewa
 // Function to delete a firewall rule
 export const deleteFirewallRule = async (ruleId: number): Promise<DeleteFirewallRuleResponse> => {
   try {
-    const url = `${process.env.NEXT_PUBLIC_BACKEND_API_URL}/gpus/firewall/delete-rule/${ruleId}`
+    const url = `${process.env.NEXT_PUBLIC_BACKEND_API_URL}/gpus/firewall/remove-rule`
     const token = localStorage.getItem('authToken')
 
-    const response = await axios.delete(url, {
-      headers: {
-        Authorization: `Bearer ${token}`
+    const response = await axios.post(
+      url,
+      {
+        rule_id: ruleId
+      },
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
       }
-    })
+    )
 
     return response.data as DeleteFirewallRuleResponse
   } catch (error) {
