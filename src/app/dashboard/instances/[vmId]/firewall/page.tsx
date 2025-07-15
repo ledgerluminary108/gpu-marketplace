@@ -12,7 +12,7 @@ import styles from './page.module.css'
 
 // Icons
 const BackIcon = () => <DynamicSvgIcon height={18} className="rounded-none" iconName="left-arrow" />
-const FirewallIcon = () => <DynamicSvgIcon height={18} className="rounded-none" iconName="firewall-icon" />
+const FirewallIcon = () => <DynamicSvgIcon height={24} className="rounded-none" iconName="firewall-icon" />
 const SSHIcon = () => <DynamicSvgIcon height={16} className="rounded-none" iconName="terminal-icon" />
 const PingIcon = () => <DynamicSvgIcon height={16} className="rounded-none" iconName="activity-icon" />
 const NetworkIcon = () => <DynamicSvgIcon height={16} className="rounded-none" iconName="network-icon" />
@@ -22,6 +22,8 @@ const DeleteIcon = () => <DynamicSvgIcon height={16} className="rounded-none" ic
 const ShieldIcon = () => <DynamicSvgIcon height={48} className="rounded-none" iconName="shield-check" />
 const InboundIcon = () => <DynamicSvgIcon height={16} className="rounded-none" iconName="download-icon" />
 const OutboundIcon = () => <DynamicSvgIcon height={16} className="rounded-none" iconName="upload-icon" />
+const ActivityIcon = () => <DynamicSvgIcon height={16} className="rounded-none" iconName="activity-icon" />
+const ServerIcon = () => <DynamicSvgIcon height={16} className="rounded-none" iconName="server-icon" />
 
 // Define the flavor features interface
 interface FlavorFeatures {
@@ -458,226 +460,297 @@ const FirewallPage = () => {
         </Flex>
       ) : (
         <div className={styles.firewallContainer}>
-          <div className={styles.firewallHeader}>
-            <div className={styles.firewallTitle}>
+          {/* Page Header */}
+          <div className={styles.pageHeader}>
+            <div className={styles.pageTitle}>
               <FirewallIcon />
-              Firewall Configuration
+              Firewall Management
             </div>
-            <div className={styles.firewallDescription}>
-              Configure network access rules for {instance?.gpu_name}. Control which traffic is allowed to reach your
-              instance.
-            </div>
-          </div>
-
-          {/* Quick Access Controls */}
-          <div className={styles.section}>
-            <div className={styles.sectionTitle}>
-              <SSHIcon /> Quick Access Controls
-            </div>
-
-            <div className={styles.quickAccessGrid}>
-              <div className={styles.quickAccessCard}>
-                <div className={styles.quickAccessHeader}>
-                  <div className={styles.quickAccessTitle}>
-                    <SSHIcon /> SSH Access (Port 22)
-                  </div>
-                  <label className={styles.toggleSwitch}>
-                    <input type="checkbox" checked={sshEnabled} onChange={handleToggleSSH} />
-                    <span className={styles.toggleSlider}></span>
-                  </label>
-                </div>
-                <div className={styles.quickAccessDescription}>Allow SSH connections to your instance</div>
-                <div className={styles.quickAccessStatus}>
-                  Status:{' '}
-                  <span className={sshEnabled ? styles.statusEnabled : styles.statusDisabled}>
-                    {sshEnabled ? 'Enabled' : 'Disabled'}
-                  </span>
-                </div>
-              </div>
-
-              <div className={styles.quickAccessCard}>
-                <div className={styles.quickAccessHeader}>
-                  <div className={styles.quickAccessTitle}>
-                    <PingIcon /> ICMP (Ping)
-                  </div>
-                  <label className={styles.toggleSwitch}>
-                    <input type="checkbox" checked={icmpEnabled} onChange={handleToggleICMP} />
-                    <span className={styles.toggleSlider}></span>
-                  </label>
-                </div>
-                <div className={styles.quickAccessDescription}>Allow ping and other ICMP traffic</div>
-                <div className={styles.quickAccessStatus}>
-                  Status:{' '}
-                  <span className={icmpEnabled ? styles.statusEnabled : styles.statusDisabled}>
-                    {icmpEnabled ? 'Enabled' : 'Disabled'}
-                  </span>
-                </div>
-              </div>
+            <div className={styles.pageDescription}>
+              Configure and monitor network security rules for {instance?.gpu_name}. Control traffic flow with precision
+              and maintain optimal security for your GPU instance.
             </div>
           </div>
 
-          {/* Add New Rule */}
-          <div className={styles.section}>
-            <div className={styles.sectionTitle}>
-              <AddIcon /> Add New Firewall Rule
+          <div className={styles.contentWrapper}>
+            {/* Top Section - Quick Access & Stats */}
+            <div className={styles.topSection}>
+              {/* Quick Access Controls */}
+              <div className={styles.quickAccessSection}>
+                <div className={styles.sectionTitle}>
+                  <SSHIcon /> Quick Access Controls
+                </div>
+
+                <div className={styles.quickAccessGrid}>
+                  <div className={styles.quickAccessCard}>
+                    <div className={styles.quickAccessHeader}>
+                      <div className={styles.quickAccessTitle}>
+                        <SSHIcon /> SSH Access
+                      </div>
+                      <label className={styles.toggleSwitch}>
+                        <input type="checkbox" checked={sshEnabled} onChange={handleToggleSSH} />
+                        <span className={styles.toggleSlider}></span>
+                      </label>
+                    </div>
+                    <div className={styles.quickAccessDescription}>
+                      Enable secure shell access on port 22 for remote server management
+                    </div>
+                    <div className={styles.quickAccessStatus}>
+                      <span className={sshEnabled ? styles.statusEnabled : styles.statusDisabled}>
+                        {sshEnabled ? 'Active' : 'Inactive'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className={styles.quickAccessCard}>
+                    <div className={styles.quickAccessHeader}>
+                      <div className={styles.quickAccessTitle}>
+                        <PingIcon /> ICMP Ping
+                      </div>
+                      <label className={styles.toggleSwitch}>
+                        <input type="checkbox" checked={icmpEnabled} onChange={handleToggleICMP} />
+                        <span className={styles.toggleSlider}></span>
+                      </label>
+                    </div>
+                    <div className={styles.quickAccessDescription}>
+                      Allow ICMP traffic for network diagnostics and connectivity testing
+                    </div>
+                    <div className={styles.quickAccessStatus}>
+                      <span className={icmpEnabled ? styles.statusEnabled : styles.statusDisabled}>
+                        {icmpEnabled ? 'Active' : 'Inactive'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Stats Section */}
+              <div className={styles.statsSection}>
+                <div className={styles.sectionTitle}>
+                  <ActivityIcon /> Security Overview
+                </div>
+
+                <div className={styles.statsGrid}>
+                  <div className={styles.statItem}>
+                    <div className={styles.statLabel}>
+                      <FirewallIcon />
+                      Active Rules
+                    </div>
+                    <div className={styles.statValue}>{firewallRules.length}</div>
+                  </div>
+
+                  <div className={styles.statItem}>
+                    <div className={styles.statLabel}>
+                      <SSHIcon />
+                      SSH Status
+                    </div>
+                    <div
+                      className={styles.statValue}
+                      style={{ color: sshEnabled ? '#10b981' : '#ef4444', fontSize: '16px' }}
+                    >
+                      {sshEnabled ? 'ENABLED' : 'DISABLED'}
+                    </div>
+                  </div>
+
+                  <div className={styles.statItem}>
+                    <div className={styles.statLabel}>
+                      <ServerIcon />
+                      Instance Status
+                    </div>
+                    <div className={styles.statValue} style={{ fontSize: '16px' }}>
+                      {instance?.status}
+                    </div>
+                  </div>
+
+                  <div className={styles.statItem}>
+                    <div className={styles.statLabel}>
+                      <NetworkIcon />
+                      Open Ports
+                    </div>
+                    <div className={styles.statValue}>
+                      {firewallRules.filter((rule) => rule.direction === 'ingress').length}
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
 
-            <div className={styles.addRuleForm}>
+            {/* Add New Rule Section */}
+            <div className={styles.addRuleSection}>
+              <div className={styles.sectionTitle}>
+                <AddIcon /> Create New Firewall Rule
+              </div>
+
               <div className={styles.addRuleHeader}>
-                <h3>Create Custom Rule</h3>
-                <p>Define a custom firewall rule to control network access to your instance</p>
+                <h3>Advanced Rule Configuration</h3>
+                <p>Define custom firewall rules with specific protocols, ports, and IP ranges for enhanced security</p>
               </div>
 
-              <div className={styles.formGrid}>
-                <div className={styles.formField}>
-                  <FormSelect
-                    label="Direction"
-                    items={directionOptions}
-                    value={newRule.direction}
-                    onChange={(value) => setNewRule({ ...newRule, direction: value })}
-                    required
-                  />
-                  <div className={styles.fieldHint}>
-                    {newRule.direction === 'ingress' ? (
-                      <span>
-                        <InboundIcon /> Controls incoming traffic to your instance
-                      </span>
-                    ) : (
-                      <span>
-                        <OutboundIcon /> Controls outgoing traffic from your instance
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <div className={styles.formField}>
-                  <FormSelect
-                    label="Ether Type"
-                    items={ethertypeOptions}
-                    value={newRule.ethertype}
-                    onChange={(value) => setNewRule({ ...newRule, ethertype: value })}
-                    required
-                  />
-                </div>
-
-                <div className={styles.formField}>
-                  <FormSelect
-                    label="Protocol"
-                    items={protocolOptions}
-                    value={newRule.protocol}
-                    onChange={(value) => setNewRule({ ...newRule, protocol: value })}
-                    required
-                  />
-                </div>
-
-                <div className={styles.formField}>
-                  <label className={styles.formLabel}>
-                    Port Range{' '}
-                    {newRule.protocol === 'icmp' && <span className={styles.optional}>(Not applicable for ICMP)</span>}
-                  </label>
-                  <div className={styles.portRangeContainer}>
-                    <input
-                      type="number"
-                      className={styles.portRangeInput}
-                      placeholder="Min"
-                      min="1"
-                      max="65535"
-                      value={newRule.port_range_min}
-                      onChange={(e) => setNewRule({ ...newRule, port_range_min: e.target.value })}
-                      disabled={newRule.protocol === 'icmp'}
+              <div className={styles.formContainer}>
+                <div className={styles.formGrid}>
+                  <div className={styles.formField}>
+                    <FormSelect
+                      label="Traffic Direction"
+                      items={directionOptions}
+                      value={newRule.direction}
+                      onChange={(value) => setNewRule({ ...newRule, direction: value })}
+                      required
                     />
-                    <span className={styles.portRangeSeparator}>-</span>
-                    <input
-                      type="number"
-                      className={styles.portRangeInput}
-                      placeholder="Max"
-                      min="1"
-                      max="65535"
-                      value={newRule.port_range_max}
-                      onChange={(e) => setNewRule({ ...newRule, port_range_max: e.target.value })}
-                      disabled={newRule.protocol === 'icmp'}
+                    <div className={styles.fieldHint}>
+                      {newRule.direction === 'ingress' ? (
+                        <span>
+                          <InboundIcon /> Controls incoming traffic to your instance
+                        </span>
+                      ) : (
+                        <span>
+                          <OutboundIcon /> Controls outgoing traffic from your instance
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className={styles.formField}>
+                    <FormSelect
+                      label="IP Version"
+                      items={ethertypeOptions}
+                      value={newRule.ethertype}
+                      onChange={(value) => setNewRule({ ...newRule, ethertype: value })}
+                      required
                     />
+                    <div className={styles.fieldHint}>Internet Protocol version for the rule</div>
+                  </div>
+
+                  <div className={styles.formField}>
+                    <FormSelect
+                      label="Protocol Type"
+                      items={protocolOptions}
+                      value={newRule.protocol}
+                      onChange={(value) => setNewRule({ ...newRule, protocol: value })}
+                      required
+                    />
+                    <div className={styles.fieldHint}>Network protocol specification</div>
+                  </div>
+
+                  <div className={styles.formField}>
+                    <label className={styles.formLabel}>
+                      Port Range{' '}
+                      {newRule.protocol === 'icmp' && (
+                        <span className={styles.optional}>(Not applicable for ICMP)</span>
+                      )}
+                    </label>
+                    <div className={styles.portRangeContainer}>
+                      <input
+                        type="number"
+                        className={styles.portRangeInput}
+                        placeholder="Start Port"
+                        min="1"
+                        max="65535"
+                        value={newRule.port_range_min}
+                        onChange={(e) => setNewRule({ ...newRule, port_range_min: e.target.value })}
+                        disabled={newRule.protocol === 'icmp'}
+                      />
+                      <span className={styles.portRangeSeparator}>to</span>
+                      <input
+                        type="number"
+                        className={styles.portRangeInput}
+                        placeholder="End Port"
+                        min="1"
+                        max="65535"
+                        value={newRule.port_range_max}
+                        onChange={(e) => setNewRule({ ...newRule, port_range_max: e.target.value })}
+                        disabled={newRule.protocol === 'icmp'}
+                      />
+                    </div>
+                    <div className={styles.fieldHint}>
+                      Specify port range (1-65535). Use same values for single port.
+                    </div>
+                  </div>
+
+                  <div className={styles.formField}>
+                    <label className={styles.formLabel}>
+                      {newRule.direction === 'ingress' ? 'Source IP Range' : 'Destination IP Range'}
+                    </label>
+                    <input
+                      type="text"
+                      className={styles.formInput}
+                      placeholder="e.g., 0.0.0.0/0 or 192.168.1.0/24"
+                      value={newRule.remote_ip_prefix}
+                      onChange={(e) => setNewRule({ ...newRule, remote_ip_prefix: e.target.value })}
+                    />
+                    <div className={styles.fieldHint}>
+                      CIDR notation. Use 0.0.0.0/0 for all IPs or specify range for restricted access.
+                    </div>
                   </div>
                 </div>
 
-                <div className={styles.formField}>
-                  <label className={styles.formLabel}>
-                    {newRule.direction === 'ingress' ? 'Source IP' : 'Destination IP'}
-                  </label>
-                  <input
-                    type="text"
-                    className={styles.formInput}
-                    placeholder="e.g., 0.0.0.0/0"
-                    value={newRule.remote_ip_prefix}
-                    onChange={(e) => setNewRule({ ...newRule, remote_ip_prefix: e.target.value })}
-                  />
-                  <div className={styles.fieldHint}>
-                    Use 0.0.0.0/0 to allow all IP addresses, or specify a specific IP/CIDR range
-                  </div>
-                </div>
+                <button className={styles.addButton} onClick={handleAddRule} disabled={isAddingRule}>
+                  <AddIcon />
+                  {isAddingRule ? 'Creating Rule...' : 'Create Firewall Rule'}
+                </button>
+              </div>
+            </div>
+
+            {/* Firewall Rules Table */}
+            <div className={styles.rulesSection}>
+              <div className={styles.sectionTitle}>
+                <FirewallIcon /> Active Firewall Rules
               </div>
 
-              <button className={styles.addButton} onClick={handleAddRule} disabled={isAddingRule}>
-                <AddIcon />
-                {isAddingRule ? 'Adding Rule...' : 'Add Firewall Rule'}
-              </button>
-            </div>
-          </div>
-
-          {/* Firewall Rules Table */}
-          <div className={styles.section}>
-            <div className={styles.sectionTitle}>
-              <FirewallIcon /> Current Firewall Rules
-            </div>
-
-            {firewallRules.length > 0 ? (
-              <div className={styles.tableContainer}>
-                <table className={styles.rulesTable}>
-                  <thead>
-                    <tr>
-                      <th>Direction</th>
-                      <th>Protocol</th>
-                      <th>Port Range</th>
-                      <th>Source/Destination</th>
-                      <th>Ether Type</th>
-                      <th>Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {firewallRules.map((rule) => (
-                      <tr key={rule.id}>
-                        <td>
-                          <span className={getDirectionBadgeClass(rule.direction)}>
-                            {getDirectionDisplayName(rule.direction)}
-                          </span>
-                        </td>
-                        <td>
-                          <span className={getProtocolBadgeClass(rule.protocol)}>{rule.protocol.toUpperCase()}</span>
-                        </td>
-                        <td>{formatPortRange(rule.port_range_min, rule.port_range_max)}</td>
-                        <td>{rule.remote_ip_prefix}</td>
-                        <td>{rule.ethertype}</td>
-                        <td>
-                          <button
-                            className={styles.deleteButton}
-                            onClick={() => handleDeleteRule(rule.id)}
-                            aria-label="Delete rule"
-                          >
-                            <DeleteIcon />
-                          </button>
-                        </td>
+              {firewallRules.length > 0 ? (
+                <div className={styles.tableContainer}>
+                  <table className={styles.rulesTable}>
+                    <thead>
+                      <tr>
+                        <th>Direction</th>
+                        <th>Protocol</th>
+                        <th>Port Range</th>
+                        <th>IP Range</th>
+                        <th>IP Version</th>
+                        <th>Actions</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <div className={styles.emptyState}>
-                <ShieldIcon />
-                <h3>No Firewall Rules</h3>
-                <p>No custom firewall rules have been configured yet. Add rules above to control network access.</p>
-              </div>
-            )}
+                    </thead>
+                    <tbody>
+                      {firewallRules.map((rule) => (
+                        <tr key={rule.id}>
+                          <td>
+                            <span className={getDirectionBadgeClass(rule.direction)}>
+                              {getDirectionDisplayName(rule.direction)}
+                            </span>
+                          </td>
+                          <td>
+                            <span className={getProtocolBadgeClass(rule.protocol)}>{rule.protocol.toUpperCase()}</span>
+                          </td>
+                          <td style={{ fontFamily: 'monospace', fontWeight: '600' }}>
+                            {formatPortRange(rule.port_range_min, rule.port_range_max)}
+                          </td>
+                          <td style={{ fontFamily: 'monospace', fontSize: '13px' }}>{rule.remote_ip_prefix}</td>
+                          <td>{rule.ethertype}</td>
+                          <td>
+                            <button
+                              className={styles.deleteButton}
+                              onClick={() => handleDeleteRule(rule.id)}
+                              aria-label="Delete firewall rule"
+                              title="Delete this firewall rule"
+                            >
+                              <DeleteIcon />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className={styles.emptyState}>
+                  <ShieldIcon />
+                  <h3>No Active Firewall Rules</h3>
+                  <p>
+                    Your instance currently has no custom firewall rules configured. Create rules above to control
+                    network access and enhance security.
+                  </p>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}
