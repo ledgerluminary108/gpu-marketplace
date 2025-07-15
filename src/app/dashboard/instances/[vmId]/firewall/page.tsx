@@ -109,6 +109,24 @@ const FirewallPage = () => {
     { label: 'ICMP', name: 'icmp' }
   ]
 
+  // Check if SSH and ICMP are enabled based on current rules
+  const updateQuickAccessStates = useCallback((rules: FirewallRule[]) => {
+    const hasSSH = rules.some(
+      (rule) =>
+        rule.protocol === 'tcp' &&
+        rule.port_range_min <= 22 &&
+        rule.port_range_max >= 22 &&
+        (rule.direction === 'ingress' || rule.direction === 'inbound')
+    )
+
+    const hasICMP = rules.some(
+      (rule) => rule.protocol === 'icmp' && (rule.direction === 'ingress' || rule.direction === 'inbound')
+    )
+
+    setSSHEnabled(hasSSH)
+    setICMPEnabled(hasICMP)
+  }, [])
+
   // Fetch instance data and firewall rules
   const fetchData = useCallback(async () => {
     try {
@@ -135,30 +153,15 @@ const FirewallPage = () => {
           try {
             const rulesResponse = await getFirewallRules(foundInstance.instance_id)
             if (rulesResponse && rulesResponse.status === 'success') {
-              setFirewallRules(rulesResponse.rules || [])
-
-              // Check if SSH and ICMP are enabled based on existing rules
-              const hasSSH =
-                rulesResponse.rules?.some(
-                  (rule) =>
-                    rule.protocol === 'tcp' &&
-                    rule.port_range_min <= 22 &&
-                    rule.port_range_max >= 22 &&
-                    (rule.direction === 'ingress' || rule.direction === 'inbound')
-                ) || false
-
-              const hasICMP =
-                rulesResponse.rules?.some(
-                  (rule) => rule.protocol === 'icmp' && (rule.direction === 'ingress' || rule.direction === 'inbound')
-                ) || false
-
-              setSSHEnabled(hasSSH)
-              setICMPEnabled(hasICMP)
+              const rules = rulesResponse.rules || []
+              setFirewallRules(rules)
+              updateQuickAccessStates(rules)
             }
           } catch (rulesError) {
             console.error('Error fetching firewall rules:', rulesError)
             // Don't show error for missing rules, just set empty array
             setFirewallRules([])
+            updateQuickAccessStates([])
           }
         } else {
           setError('Instance not found')
@@ -172,7 +175,7 @@ const FirewallPage = () => {
     } finally {
       setIsLoading(false)
     }
-  }, [vmId])
+  }, [vmId, updateQuickAccessStates])
 
   // Handle SSH toggle
   const handleToggleSSH = async () => {
@@ -181,7 +184,7 @@ const FirewallPage = () => {
     try {
       if (!sshEnabled) {
         // Add SSH rule
-        await addFirewallRule({
+        const response = await addFirewallRule({
           vmId: instance.instance_id,
           direction: 'ingress',
           protocol: 'tcp',
@@ -190,7 +193,13 @@ const FirewallPage = () => {
           port_range_min: 22,
           port_range_max: 22
         })
-        setSSHEnabled(true)
+
+        // Add the new rule to the state instead of refetching
+        const newFirewallRule = response.firewallRule
+        const updatedRules = [...firewallRules, newFirewallRule]
+        setFirewallRules(updatedRules)
+        updateQuickAccessStates(updatedRules)
+
         Snackbar({ message: 'SSH access enabled', type: 'success' })
       } else {
         // Remove SSH rule
@@ -203,12 +212,15 @@ const FirewallPage = () => {
         )
         if (sshRule) {
           await deleteFirewallRule(sshRule.id)
-          setSSHEnabled(false)
+
+          // Remove the rule from state instead of refetching
+          const updatedRules = firewallRules.filter((rule) => rule.id !== sshRule.id)
+          setFirewallRules(updatedRules)
+          updateQuickAccessStates(updatedRules)
+
           Snackbar({ message: 'SSH access disabled', type: 'success' })
         }
       }
-      // Refresh rules
-      fetchData()
     } catch (error) {
       console.error('Error toggling SSH:', error)
       Snackbar({ message: 'Failed to update SSH access', type: 'error' })
@@ -222,7 +234,7 @@ const FirewallPage = () => {
     try {
       if (!icmpEnabled) {
         // Add ICMP rule
-        await addFirewallRule({
+        const response = await addFirewallRule({
           vmId: instance.instance_id,
           direction: 'ingress',
           protocol: 'icmp',
@@ -231,7 +243,13 @@ const FirewallPage = () => {
           port_range_min: -1,
           port_range_max: -1
         })
-        setICMPEnabled(true)
+
+        // Add the new rule to the state instead of refetching
+        const newFirewallRule = response.firewallRule
+        const updatedRules = [...firewallRules, newFirewallRule]
+        setFirewallRules(updatedRules)
+        updateQuickAccessStates(updatedRules)
+
         Snackbar({ message: 'ICMP (ping) access enabled', type: 'success' })
       } else {
         // Remove ICMP rule
@@ -240,12 +258,15 @@ const FirewallPage = () => {
         )
         if (icmpRule) {
           await deleteFirewallRule(icmpRule.id)
-          setICMPEnabled(false)
+
+          // Remove the rule from state instead of refetching
+          const updatedRules = firewallRules.filter((rule) => rule.id !== icmpRule.id)
+          setFirewallRules(updatedRules)
+          updateQuickAccessStates(updatedRules)
+
           Snackbar({ message: 'ICMP (ping) access disabled', type: 'success' })
         }
       }
-      // Refresh rules
-      fetchData()
     } catch (error) {
       console.error('Error toggling ICMP:', error)
       Snackbar({ message: 'Failed to update ICMP access', type: 'error' })
@@ -275,7 +296,7 @@ const FirewallPage = () => {
     try {
       setIsAddingRule(true)
 
-      await addFirewallRule({
+      const response = await addFirewallRule({
         vmId: instance.instance_id,
         direction: newRule.direction as 'ingress' | 'egress',
         protocol: newRule.protocol as 'tcp' | 'udp' | 'icmp',
@@ -284,6 +305,12 @@ const FirewallPage = () => {
         port_range_min: newRule.protocol === 'icmp' ? -1 : minPort,
         port_range_max: newRule.protocol === 'icmp' ? -1 : maxPort
       })
+
+      // Add the new rule to the state instead of refetching
+      const newFirewallRule = response.firewallRule
+      const updatedRules = [...firewallRules, newFirewallRule]
+      setFirewallRules(updatedRules)
+      updateQuickAccessStates(updatedRules)
 
       // Reset form
       setNewRule({
@@ -296,9 +323,6 @@ const FirewallPage = () => {
       })
 
       Snackbar({ message: 'Firewall rule added successfully', type: 'success' })
-
-      // Refresh data
-      fetchData()
     } catch (error) {
       console.error('Error adding firewall rule:', error)
       Snackbar({
@@ -314,10 +338,13 @@ const FirewallPage = () => {
   const handleDeleteRule = async (ruleId: number) => {
     try {
       await deleteFirewallRule(ruleId)
-      Snackbar({ message: 'Firewall rule deleted successfully', type: 'success' })
 
-      // Refresh data
-      fetchData()
+      // Remove the rule from state instead of refetching
+      const updatedRules = firewallRules.filter((rule) => rule.id !== ruleId)
+      setFirewallRules(updatedRules)
+      updateQuickAccessStates(updatedRules)
+
+      Snackbar({ message: 'Firewall rule deleted successfully', type: 'success' })
     } catch (error) {
       console.error('Error deleting firewall rule:', error)
       Snackbar({
