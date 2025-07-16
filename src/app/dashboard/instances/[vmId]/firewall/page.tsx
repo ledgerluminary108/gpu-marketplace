@@ -241,9 +241,7 @@ const FirewallPage = () => {
           direction: 'ingress',
           protocol: 'icmp',
           ethertype: 'IPv4',
-          remote_ip_prefix: '0.0.0.0/0',
-          port_range_min: -1,
-          port_range_max: -1
+          remote_ip_prefix: '0.0.0.0/0'
         })
 
         // Add the new rule to the state instead of refetching
@@ -280,7 +278,7 @@ const FirewallPage = () => {
     if (!instance) return
 
     // Validation
-    if (!newRule.port_range_min || !newRule.port_range_max) {
+    if (newRule.protocol !== 'icmp' && (!newRule.port_range_min || !newRule.port_range_max)) {
       Snackbar({ message: 'Please fill in all required fields', type: 'error' })
       return
     }
@@ -298,15 +296,22 @@ const FirewallPage = () => {
     try {
       setIsAddingRule(true)
 
-      const response = await addFirewallRule({
+      // Prepare the request data
+      const requestData: any = {
         vmId: instance.instance_id,
         direction: newRule.direction as 'ingress' | 'egress',
         protocol: newRule.protocol as 'tcp' | 'udp' | 'icmp',
         ethertype: newRule.ethertype as 'IPv4' | 'IPv6',
-        remote_ip_prefix: newRule.remote_ip_prefix,
-        port_range_min: newRule.protocol === 'icmp' ? -1 : minPort,
-        port_range_max: newRule.protocol === 'icmp' ? -1 : maxPort
-      })
+        remote_ip_prefix: newRule.remote_ip_prefix
+      }
+
+      // Only include port ranges for non-ICMP protocols
+      if (newRule.protocol !== 'icmp') {
+        requestData.port_range_min = minPort
+        requestData.port_range_max = maxPort
+      }
+
+      const response = await addFirewallRule(requestData)
 
       // Add the new rule to the state instead of refetching
       const newFirewallRule = response.firewallRule
