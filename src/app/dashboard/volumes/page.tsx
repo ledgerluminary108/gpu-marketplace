@@ -154,8 +154,6 @@ export default function VolumesPage() {
         // Now TypeScript knows data is a VolumeStatusUpdate
         const data: VolumeStatusUpdate = rawData
 
-        console.log('Volume status update received:', data)
-
         // Update the specific volume in the state without refetching everything
         setVolumes((prevVolumes) => {
           return prevVolumes.map((volume) => {
@@ -166,7 +164,6 @@ export default function VolumesPage() {
                 status: data.status as Volume['status']
               }
 
-              console.log(`Volume ${volume.id} status updated from ${volume.status} to ${data.status}`)
               return updatedVolume
             }
             return volume
