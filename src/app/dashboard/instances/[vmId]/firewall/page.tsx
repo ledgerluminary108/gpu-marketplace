@@ -58,8 +58,8 @@ interface FirewallRule {
   gpu_rental_id: number
   direction: string
   protocol: string
-  port_range_min: number
-  port_range_max: number
+  port_range_min: number | null
+  port_range_max: number | null
   ethertype: string
   remote_ip_prefix: string
   action: string
@@ -116,6 +116,8 @@ const FirewallPage = () => {
     const hasSSH = rules.some(
       (rule) =>
         rule.protocol === 'tcp' &&
+        rule.port_range_min !== null &&
+        rule.port_range_max !== null &&
         rule.port_range_min <= 22 &&
         rule.port_range_max >= 22 &&
         (rule.direction === 'ingress' || rule.direction === 'inbound')
@@ -208,6 +210,8 @@ const FirewallPage = () => {
         const sshRule = firewallRules.find(
           (rule) =>
             rule.protocol === 'tcp' &&
+            rule.port_range_min !== null &&
+            rule.port_range_max !== null &&
             rule.port_range_min <= 22 &&
             rule.port_range_max >= 22 &&
             (rule.direction === 'ingress' || rule.direction === 'inbound')
@@ -296,8 +300,18 @@ const FirewallPage = () => {
     try {
       setIsAddingRule(true)
 
-      // Prepare the request data
-      const requestData: any = {
+      // Prepare the request data with proper typing
+      interface FirewallRuleRequest {
+        vmId: number | string
+        direction: 'ingress' | 'egress'
+        protocol: 'tcp' | 'udp' | 'icmp'
+        ethertype: 'IPv4' | 'IPv6'
+        remote_ip_prefix: string
+        port_range_min?: number
+        port_range_max?: number
+      }
+
+      const requestData: FirewallRuleRequest = {
         vmId: instance.instance_id,
         direction: newRule.direction as 'ingress' | 'egress',
         protocol: newRule.protocol as 'tcp' | 'udp' | 'icmp',
@@ -389,14 +403,24 @@ const FirewallPage = () => {
     }
   }
 
-  // Format port range
-  const formatPortRange = (min: number, max: number) => {
+  // Format port range - handle null values for ICMP
+  const formatPortRange = (min: number | null, max: number | null) => {
+    // Handle null values (ICMP protocol)
+    if (min === null || max === null) {
+      return ''
+    }
+
+    // Handle special values
     if (min === -1 && max === -1) {
       return 'All'
     }
+
+    // Handle single port
     if (min === max) {
       return min.toString()
     }
+
+    // Handle port range
     return `${min}-${max}`
   }
 
