@@ -103,7 +103,7 @@ export default function VolumesPage() {
     description: '',
     volume_type: 'Cloud-SSD',
     size: 100,
-    image_id: 225
+    image_id: null
   })
 
   // Fetch user data to get the user ID for socket connection
@@ -271,10 +271,7 @@ export default function VolumesPage() {
 
         setAllImages(uniqueImages)
 
-        // Set default image if available
-        if (uniqueImages.length > 0) {
-          setCreateForm((prev) => ({ ...prev, image_id: uniqueImages[0].id }))
-        }
+        // Keep image_id as null by default - user can choose
       } else {
         console.error('Unexpected image response format:', response)
         Snackbar({ message: 'Failed to parse images data', type: 'error' })
@@ -342,6 +339,7 @@ export default function VolumesPage() {
         }
       ]
       setAllImages(fallbackImages)
+      // Don't set a default image - keep it as null
     } finally {
       setIsLoadingImages(false)
     }
@@ -447,10 +445,12 @@ export default function VolumesPage() {
       setFilteredImages(regionFilteredImages)
 
       // Update image_id if current selection is not available in the filtered region
-      const currentImageAvailable = regionFilteredImages.some((image) => image.id === createForm.image_id)
+      if (createForm.image_id !== null) {
+        const currentImageAvailable = regionFilteredImages.some((image) => image.id === createForm.image_id)
 
-      if (!currentImageAvailable && regionFilteredImages.length > 0) {
-        setCreateForm((prev) => ({ ...prev, image_id: regionFilteredImages[0].id }))
+        if (!currentImageAvailable) {
+          setCreateForm((prev) => ({ ...prev, image_id: null }))
+        }
       }
     } else {
       setFilteredImages(allImages)
@@ -459,13 +459,22 @@ export default function VolumesPage() {
 
   // Convert filtered images to SelectItem format for FormSelect
   useEffect(() => {
+    const items: SelectItem[] = [
+      {
+        label: 'None',
+        name: 'none'
+      }
+    ]
+
     if (filteredImages.length > 0) {
-      const items: SelectItem[] = filteredImages.map((image) => ({
+      const imageOptions = filteredImages.map((image) => ({
         label: `${image.name}${image.version ? ` ${image.version}` : ''}`,
         name: image.id.toString()
       }))
-      setImageItems(items)
+      items.push(...imageOptions)
     }
+
+    setImageItems(items)
   }, [filteredImages])
 
   // Set default region when regions are loaded (similar to SSH key modal)
@@ -634,7 +643,7 @@ export default function VolumesPage() {
           description: '',
           volume_type: volumeTypes.length > 0 ? volumeTypes[0] : 'Cloud-SSD',
           size: 100,
-          image_id: allImages.length > 0 ? allImages[0].id : 225
+          image_id: null
         })
       }
     } catch (err) {
@@ -686,8 +695,8 @@ export default function VolumesPage() {
     return !!region && region.green_status === 'GREEN'
   }
 
-  // Handle form data changes
-  const handleFormDataChange = (field: string, value: string | number) => {
+  // Handle form data changes - Updated to accept null values
+  const handleFormDataChange = (field: string, value: string | number | null) => {
     setCreateForm((prev) => ({ ...prev, [field]: value }))
   }
 
@@ -700,7 +709,11 @@ export default function VolumesPage() {
   }
 
   const handleImageChange = (value: string) => {
-    handleFormDataChange('image_id', Number.parseInt(value))
+    if (value === 'none') {
+      handleFormDataChange('image_id', null)
+    } else {
+      handleFormDataChange('image_id', Number.parseInt(value))
+    }
   }
 
   const totalVolumes = volumes.length
@@ -1031,8 +1044,7 @@ export default function VolumesPage() {
                     name="image_id"
                     items={imageItems}
                     label="Base Image"
-                    required
-                    value={createForm.image_id.toString()}
+                    value={createForm.image_id === null ? 'none' : createForm.image_id.toString()}
                     onChange={handleImageChange}
                     className={styles.selectBox}
                   />

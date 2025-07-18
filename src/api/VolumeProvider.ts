@@ -26,14 +26,14 @@ interface GetVolumesResponse {
   message?: string
 }
 
-// Define interface for create volume parameters
+// Define interface for create volume parameters - Updated to allow null for image_id
 interface CreateVolumeParams {
   name: string
   region: string
   description: string
   volume_type: string
   size: number
-  image_id: number
+  image_id: number | null // Allow null values
 }
 
 // Define interface for create volume response
