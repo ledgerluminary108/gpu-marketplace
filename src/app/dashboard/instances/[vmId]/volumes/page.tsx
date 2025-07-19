@@ -276,7 +276,7 @@ const VolumesPage = () => {
             <div className={styles.emptyState}>
               <VolumeIcon />
               <div className={styles.emptyTitle}>No volumes attached</div>
-              <div className={styles.emptyDescription}>This instance doesn't have any volumes attached to it.</div>
+              <div className={styles.emptyDescription}>This instance doesn&apos;t have any volumes attached to it.</div>
             </div>
           ) : (
             <div className={styles.tableContainer}>
