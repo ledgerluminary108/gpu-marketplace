@@ -1,0 +1,504 @@
+.bg {
+  background-color: var(--bg);
+  min-height: 100vh;
+  color: var(--text);
+  padding-bottom: 2rem;
+}
+
+.header {
+  height: 90px;
+  border-bottom: 1px solid var(--bgSoft);
+  width: 100%;
+  background-color: var(--cardDarkPurple);
+}
+
+@media screen and (max-width: 768px) {
+  .header {
+    height: auto;
+    padding: 1rem 0;
+  }
+}
+
+.headerTitle {
+  color: var(--text);
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin-top: 10px;
+  letter-spacing: -0.02em;
+  font-family: var(--font-heading);
+}
+
+.subTitle {
+  color: var(--textSoft);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.backButton {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background-color: var(--bgSoft);
+  border: 1px solid var(--textSoftDark);
+  border-radius: 7px;
+  height: 40px;
+  padding: 0 16px;
+  color: var(--text);
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.backButton:hover {
+  background-color: var(--button);
+  border-color: var(--border);
+  color: var(--soft);
+}
+
+.container {
+  margin: 16px;
+  width: calc(100% - 32px);
+}
+
+.instanceInfo {
+  background-color: var(--cardDarkPurple);
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+  margin-bottom: 24px;
+}
+
+.instanceHeader {
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--bgSoft);
+}
+
+.instanceTitle {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.instanceId {
+  font-size: 14px;
+  color: var(--textSoft);
+  font-weight: 400;
+}
+
+/* Tab Navigation Styles */
+.tabsContainer {
+  border-bottom: 1px solid var(--bgSoft);
+}
+
+.tabsList {
+  display: flex;
+  gap: 4px;
+  padding: 0 20px;
+}
+
+.tabItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--textSoft);
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-decoration: none;
+}
+
+.tabItem:hover {
+  color: var(--text);
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+.activeTab {
+  color: var(--button) !important;
+  border-bottom: 2px solid var(--button) !important;
+}
+
+/* Volumes Section */
+.volumesSection {
+  background-color: var(--cardDarkPurple);
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+}
+
+.volumesHeader {
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--bgSoft);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.sectionTitle {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.refreshButton {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background-color: var(--bgSoft);
+  border: 1px solid var(--textSoftDark);
+  border-radius: 6px;
+  height: 36px;
+  padding: 0 14px;
+  color: var(--text);
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.refreshButton:hover:not(:disabled) {
+  background-color: var(--button);
+  border-color: var(--border);
+  color: var(--soft);
+}
+
+.refreshButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Loading and Error States */
+.loadingContainer,
+.errorContainer,
+.volumesLoading,
+.volumesError {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem;
+  background-color: var(--cardDarkPurple);
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.volumesLoading,
+.volumesError {
+  margin: 0;
+  background-color: transparent;
+  box-shadow: none;
+  padding: 2rem;
+}
+
+.loadingSpinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid rgba(79, 70, 229, 0.2);
+  border-radius: 50%;
+  border-top-color: var(--button);
+  animation: spin 1s linear infinite;
+  margin-bottom: 1.5rem;
+}
+
+.loadingText {
+  color: var(--textSoft);
+  font-size: 1rem;
+  margin-left: 1rem;
+}
+
+.errorText {
+  color: #ef4444;
+  margin-bottom: 1.5rem;
+  font-size: 1rem;
+  text-align: center;
+}
+
+.retryButton {
+  background-color: var(--button);
+  cursor: pointer;
+  border: 2px solid var(--border);
+  font-size: 14px;
+  border-radius: 8px;
+  height: 40px;
+  padding: 0 20px;
+  color: var(--soft);
+  transition: all 0.2s ease;
+}
+
+.retryButton:hover {
+  background-color: var(--border);
+  transform: translateY(-2px);
+}
+
+/* Empty State */
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4rem 2rem;
+  text-align: center;
+}
+
+.emptyState svg {
+  width: 64px;
+  height: 64px;
+  color: var(--textSoft);
+  margin-bottom: 1.5rem;
+  opacity: 0.5;
+}
+
+.emptyTitle {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 0.5rem;
+}
+
+.emptyDescription {
+  color: var(--textSoft);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+/* Volumes List */
+.volumesList {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.volumeCard {
+  background-color: var(--bg);
+  border: 1px solid var(--bgSoft);
+  border-radius: 8px;
+  padding: 20px;
+  transition: all 0.2s ease;
+}
+
+.volumeCard:hover {
+  border-color: var(--textSoftDark);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.volumeHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--bgSoft);
+}
+
+.volumeName {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* Status Badges */
+.statusBadge {
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.statusActive {
+  background-color: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.statusAttached {
+  background-color: rgba(79, 70, 229, 0.15);
+  color: #6366f1;
+  border: 1px solid rgba(79, 70, 229, 0.3);
+}
+
+.statusPending {
+  background-color: rgba(245, 158, 11, 0.15);
+  color: #f59e0b;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.statusDeleting {
+  background-color: rgba(239, 68, 68, 0.15);
+  color: #ef4444;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.statusError {
+  background-color: rgba(239, 68, 68, 0.15);
+  color: #ef4444;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.statusDefault {
+  background-color: rgba(107, 114, 128, 0.15);
+  color: #6b7280;
+  border: 1px solid rgba(107, 114, 128, 0.3);
+}
+
+/* Volume Details */
+.volumeDetails {
+  margin-bottom: 20px;
+}
+
+.detailsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.detailItem {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+}
+
+.detailLabel {
+  font-size: 14px;
+  color: var(--textSoft);
+  font-weight: 500;
+}
+
+.detailValue {
+  font-size: 14px;
+  color: var(--text);
+  font-weight: 500;
+}
+
+.billingInfo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 0;
+  border-top: 1px solid var(--bgSoft);
+}
+
+/* Feature badges */
+.featureEnabled {
+  color: #10b981;
+  font-weight: 500;
+}
+
+.featureDisabled {
+  color: #ef4444;
+  font-weight: 500;
+}
+
+/* Volume Actions */
+.volumeActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--bgSoft);
+}
+
+.actionButton {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 6px;
+  height: 36px;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.attachButton {
+  background-color: var(--button);
+  color: var(--soft);
+  border: 2px solid var(--border);
+}
+
+.attachButton:hover:not(:disabled) {
+  background-color: var(--border);
+  transform: translateY(-1px);
+}
+
+.detachButton {
+  background-color: rgba(239, 68, 68, 0.1);
+  color: #ef4444;
+  border: 1px solid #ef4444;
+}
+
+.detachButton:hover:not(:disabled) {
+  background-color: rgba(239, 68, 68, 0.2);
+  transform: translateY(-1px);
+}
+
+.actionButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.comingSoon {
+  font-size: 12px;
+  color: var(--textSoft);
+  font-style: italic;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .container {
+    margin: 8px;
+    width: calc(100% - 16px);
+  }
+
+  .volumesHeader {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .detailsGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .volumeActions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .volumeHeader {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .tabsList {
+    overflow-x: auto;
+    padding: 0 16px;
+  }
+
+  .tabItem {
+    white-space: nowrap;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

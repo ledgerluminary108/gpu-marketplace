@@ -28,6 +28,7 @@ const FeaturesIcon = () => <DynamicSvgIcon height={16} className="rounded-none" 
 const NetworkIcon = () => <DynamicSvgIcon height={16} className="rounded-none" iconName="network-icon" />
 const FirewallIcon = () => <DynamicSvgIcon height={16} className="rounded-none" iconName="firewall-icon" />
 const OverviewIcon = () => <DynamicSvgIcon height={16} className="rounded-none" iconName="overview-icon" />
+const VolumeIcon = () => <DynamicSvgIcon height={16} className="rounded-none" iconName="disk" />
 
 // Define the flavor features interface
 interface FlavorFeatures {
@@ -81,6 +82,8 @@ const InstanceDetailsPage = () => {
       return 'networking'
     } else if (pathname.includes('/firewall')) {
       return 'firewall'
+    } else if (pathname.includes('/volumes')) {
+      return 'volumes'
     } else {
       return 'overview'
     }
@@ -477,104 +480,115 @@ const InstanceDetailsPage = () => {
               >
                 <FirewallIcon /> Firewall
               </Link>
+              <Link
+                href={`/dashboard/instances/${vmId}/volumes`}
+                className={`${styles.tabItem} ${getActiveTab() === 'volumes' ? styles.activeTab : ''}`}
+              >
+                <VolumeIcon /> Volumes
+              </Link>
             </div>
           </div>
 
-          <div className={styles.detailsGrid}>
-            <div className={styles.detailsSection}>
-              <div className={styles.sectionTitle}>
-                <InfoIcon /> Instance Information
-              </div>
-              <div className={styles.detailsRow}>
-                <div className={styles.detailsLabel}>GPU Type</div>
-                <div className={styles.detailsValue}>{instance.flavor_name}</div>
-              </div>
-              <div className={styles.detailsRow}>
-                <div className={styles.detailsLabel}>Region</div>
-                <div className={styles.detailsValue}>{instance.region}</div>
-              </div>
-              <div className={styles.detailsRow}>
-                <div className={styles.detailsLabel}>Instance ID</div>
-                <div className={styles.detailsValue}>
-                  {instance.instance_id}
-                  <button
-                    className={styles.copyButton}
-                    onClick={() => copyToClipboard(instance.instance_id.toString(), 'Instance ID')}
-                    aria-label="Copy Instance ID"
-                  >
-                    <CopyIcon />
-                  </button>
+          {/* Overview Tab Content - Only show when on overview tab */}
+          {getActiveTab() === 'overview' && (
+            <>
+              <div className={styles.detailsGrid}>
+                <div className={styles.detailsSection}>
+                  <div className={styles.sectionTitle}>
+                    <InfoIcon /> Instance Information
+                  </div>
+                  <div className={styles.detailsRow}>
+                    <div className={styles.detailsLabel}>GPU Type</div>
+                    <div className={styles.detailsValue}>{instance.flavor_name}</div>
+                  </div>
+                  <div className={styles.detailsRow}>
+                    <div className={styles.detailsLabel}>Region</div>
+                    <div className={styles.detailsValue}>{instance.region}</div>
+                  </div>
+                  <div className={styles.detailsRow}>
+                    <div className={styles.detailsLabel}>Instance ID</div>
+                    <div className={styles.detailsValue}>
+                      {instance.instance_id}
+                      <button
+                        className={styles.copyButton}
+                        onClick={() => copyToClipboard(instance.instance_id.toString(), 'Instance ID')}
+                        aria-label="Copy Instance ID"
+                      >
+                        <CopyIcon />
+                      </button>
+                    </div>
+                  </div>
+                  <div className={styles.detailsRow}>
+                    <div className={styles.detailsLabel}>IP Address</div>
+                    <div className={styles.detailsValue}>
+                      {instance.public_ip || '-'}
+                      {instance.public_ip && (
+                        <button
+                          className={styles.copyButton}
+                          onClick={() => copyToClipboard(instance.public_ip || '', 'IP Address')}
+                          aria-label="Copy IP Address"
+                        >
+                          <CopyIcon />
+                        </button>
+                      )}
+                    </div>
+                  </div>
                 </div>
-              </div>
-              <div className={styles.detailsRow}>
-                <div className={styles.detailsLabel}>IP Address</div>
-                <div className={styles.detailsValue}>
-                  {instance.public_ip || '-'}
-                  {instance.public_ip && (
-                    <button
-                      className={styles.copyButton}
-                      onClick={() => copyToClipboard(instance.public_ip || '', 'IP Address')}
-                      aria-label="Copy IP Address"
-                    >
-                      <CopyIcon />
-                    </button>
+
+                <div className={styles.detailsSection}>
+                  <div className={styles.sectionTitle}>
+                    <ClockIcon /> Timestamps
+                  </div>
+                  <div className={styles.detailsRow}>
+                    <div className={styles.detailsLabel}>Created</div>
+                    <div className={styles.detailsValue}>{formatDate(instance.createdAt)}</div>
+                  </div>
+                  <div className={styles.detailsRow}>
+                    <div className={styles.detailsLabel}>Started</div>
+                    <div className={styles.detailsValue}>{formatDate(instance.startedAt)}</div>
+                  </div>
+                  <div className={styles.detailsRow}>
+                    <div className={styles.detailsLabel}>Last Updated</div>
+                    <div className={styles.detailsValue}>{formatDate(instance.updatedAt)}</div>
+                  </div>
+                  {instance.is_deleted && (
+                    <div className={styles.detailsRow}>
+                      <div className={styles.detailsLabel}>Deleted</div>
+                      <div className={styles.detailsValue}>{formatDate(instance.deleted_at)}</div>
+                    </div>
                   )}
                 </div>
               </div>
-            </div>
 
-            <div className={styles.detailsSection}>
-              <div className={styles.sectionTitle}>
-                <ClockIcon /> Timestamps
-              </div>
-              <div className={styles.detailsRow}>
-                <div className={styles.detailsLabel}>Created</div>
-                <div className={styles.detailsValue}>{formatDate(instance.createdAt)}</div>
-              </div>
-              <div className={styles.detailsRow}>
-                <div className={styles.detailsLabel}>Started</div>
-                <div className={styles.detailsValue}>{formatDate(instance.startedAt)}</div>
-              </div>
-              <div className={styles.detailsRow}>
-                <div className={styles.detailsLabel}>Last Updated</div>
-                <div className={styles.detailsValue}>{formatDate(instance.updatedAt)}</div>
-              </div>
-              {instance.is_deleted && (
-                <div className={styles.detailsRow}>
-                  <div className={styles.detailsLabel}>Deleted</div>
-                  <div className={styles.detailsValue}>{formatDate(instance.deleted_at)}</div>
+              <div className={styles.detailsSection}>
+                <div className={styles.sectionTitle}>
+                  <FeaturesIcon /> Features
                 </div>
-              )}
-            </div>
-          </div>
-
-          <div className={styles.detailsSection}>
-            <div className={styles.sectionTitle}>
-              <FeaturesIcon /> Features
-            </div>
-            <Flex wrap="wrap" gap="2" style={{ marginBottom: '16px' }}>
-              <span
-                className={`${styles.featureBadge} ${instance.flavor_features?.network_optimised ? styles.featureEnabled : styles.featureDisabled}`}
-              >
-                {instance.flavor_features?.network_optimised ? 'Network Optimized' : 'Standard Network'}
-              </span>
-              <span
-                className={`${styles.featureBadge} ${!instance.flavor_features?.no_hibernation ? styles.featureEnabled : styles.featureDisabled}`}
-              >
-                {instance.flavor_features?.no_hibernation ? 'No Hibernation' : 'Hibernation Support'}
-              </span>
-              <span
-                className={`${styles.featureBadge} ${!instance.flavor_features?.no_snapshot ? styles.featureEnabled : styles.featureDisabled}`}
-              >
-                {instance.flavor_features?.no_snapshot ? 'No Snapshot' : 'Snapshot Support'}
-              </span>
-              <span
-                className={`${styles.featureBadge} ${!instance.flavor_features?.local_storage_only ? styles.featureEnabled : styles.featureDisabled}`}
-              >
-                {instance.flavor_features?.local_storage_only ? 'Local Storage Only' : 'Network Storage'}
-              </span>
-            </Flex>
-          </div>
+                <Flex wrap="wrap" gap="2" style={{ marginBottom: '16px' }}>
+                  <span
+                    className={`${styles.featureBadge} ${instance.flavor_features?.network_optimised ? styles.featureEnabled : styles.featureDisabled}`}
+                  >
+                    {instance.flavor_features?.network_optimised ? 'Network Optimized' : 'Standard Network'}
+                  </span>
+                  <span
+                    className={`${styles.featureBadge} ${!instance.flavor_features?.no_hibernation ? styles.featureEnabled : styles.featureDisabled}`}
+                  >
+                    {instance.flavor_features?.no_hibernation ? 'No Hibernation' : 'Hibernation Support'}
+                  </span>
+                  <span
+                    className={`${styles.featureBadge} ${!instance.flavor_features?.no_snapshot ? styles.featureEnabled : styles.featureDisabled}`}
+                  >
+                    {instance.flavor_features?.no_snapshot ? 'No Snapshot' : 'Snapshot Support'}
+                  </span>
+                  <span
+                    className={`${styles.featureBadge} ${!instance.flavor_features?.local_storage_only ? styles.featureEnabled : styles.featureDisabled}`}
+                  >
+                    {instance.flavor_features?.local_storage_only ? 'Local Storage Only' : 'Network Storage'}
+                  </span>
+                </Flex>
+              </div>
+            </>
+          )}
 
           {!instance.is_deleted && (
             <div className={styles.actionsContainer}>

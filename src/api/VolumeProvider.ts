@@ -7,11 +7,13 @@ interface Volume {
   hyperstack_volume_id: number
   name: string
   size: number
-  type: string // "Cloud-SSD", "Cloud-HDD", etc.
+  type: string // 'Cloud-SSD', 'Cloud-HDD', etc.
   region: string
   bootable: boolean
   image_id: number | null
   status: 'creating' | 'available' | 'attached' | 'in-use' | 'deleting' | 'error'
+  price?: number
+  last_billed_at?: string | null
   deleted_at: string | null
   createdAt: string
   updatedAt: string
@@ -21,6 +23,13 @@ interface Volume {
 
 // Define the response interface for get volumes
 interface GetVolumesResponse {
+  status: string
+  volumes: Volume[]
+  message?: string
+}
+
+// Define the response interface for get volumes by VM ID
+interface GetVolumesByVmResponse {
   status: string
   volumes: Volume[]
   message?: string
@@ -101,6 +110,63 @@ export const getVolumes = async (): Promise<GetVolumesResponse> => {
       throw new Error(error.message || 'Failed to fetch volumes')
     } else {
       throw new Error('Failed to fetch volumes')
+    }
+  }
+}
+
+// Function to get volumes for a specific VM
+export const getVolumesByVm = async (vmId: string | number): Promise<GetVolumesByVmResponse> => {
+  try {
+    const url = `${process.env.NEXT_PUBLIC_BACKEND_API_URL}/gpus/volume/by-vm/${vmId}`
+    const token = localStorage.getItem('authToken')
+
+    if (!token) {
+      throw new Error('Authentication token not found. Please log in again.')
+    }
+
+    const result: AxiosResponse<GetVolumesByVmResponse> = await axios.get(url, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      }
+    })
+
+    return result.data
+  } catch (error: unknown) {
+    console.error('Get volumes by VM error:', error instanceof Error ? error.message : 'Unknown error')
+
+    // Enhanced error handling with more specific error messages
+    if (axios.isAxiosError(error)) {
+      if (error.response) {
+        // Server responded with an error status
+        const statusCode = error.response.status
+        const errorData = error.response.data as { message?: string }
+        const errorMessage = errorData?.message || 'Failed to fetch volumes for this instance'
+
+        if (statusCode === 400) {
+          throw new Error(`Invalid request: ${errorMessage}`)
+        } else if (statusCode === 401) {
+          throw new Error('Authentication required. Please log in again.')
+        } else if (statusCode === 403) {
+          throw new Error("You don't have permission to access volumes for this instance.")
+        } else if (statusCode === 404) {
+          throw new Error('No volumes found for this instance.')
+        } else if (statusCode >= 500) {
+          throw new Error('Server error. Please try again later.')
+        } else {
+          throw new Error(errorMessage)
+        }
+      } else if (error.request) {
+        // Request was made but no response received
+        throw new Error('No response from server. Please check your connection.')
+      } else {
+        // Something happened in setting up the request
+        throw new Error(`Request error: ${error.message}`)
+      }
+    } else if (error instanceof Error) {
+      throw new Error(error.message || 'Failed to fetch volumes for this instance')
+    } else {
+      throw new Error('Failed to fetch volumes for this instance')
     }
   }
 }
@@ -264,4 +330,11 @@ export const deleteVolume = async (volumeId: number): Promise<{ message: string 
 }
 
 // Export the interfaces for use in other components
-export type { Volume, GetVolumesResponse, CreateVolumeParams, CreateVolumeResponse, VolumeTypesResponse }
+export type {
+  Volume,
+  GetVolumesResponse,
+  GetVolumesByVmResponse,
+  CreateVolumeParams,
+  CreateVolumeResponse,
+  VolumeTypesResponse
+}

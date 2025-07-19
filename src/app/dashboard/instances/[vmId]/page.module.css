@@ -505,6 +505,113 @@
   outline: none;
 }
 
+/* Tab Navigation Styles */
+.tabsContainer {
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tabsList {
+  display: flex;
+  gap: 4px;
+  padding: 0 20px;
+}
+
+.tabItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-decoration: none;
+}
+
+.tabItem:hover {
+  color: var(--text-primary);
+  background-color: var(--bg-hover);
+}
+
+.activeTab {
+  color: var(--button);
+  border-bottom: 2px solid var(--button);
+}
+
+/* Volumes Tab Styles */
+.volumesList {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.volumeCard {
+  background-color: var(--cardDarkPurple);
+  border: 1px solid var(--bgSoft);
+  border-radius: 8px;
+  padding: 20px;
+  transition: all 0.2s ease;
+}
+
+.volumeCard:hover {
+  border-color: var(--textSoftDark);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.volumeHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--bgSoft);
+}
+
+.volumeName {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.volumeDetails {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.volumeDetailRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+}
+
+.volumeLabel {
+  font-size: 14px;
+  color: var(--textSoft);
+  font-weight: 500;
+}
+
+.volumeValue {
+  font-size: 14px;
+  color: var(--text);
+  font-weight: 500;
+}
+
+.volumeActions {
+  display: flex;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--bgSoft);
+}
+
 /* Networking tab styles */
 .networkSection {
   margin-bottom: 32px;
@@ -763,252 +870,19 @@ input:checked + .slider:before {
   }
 }
 
-/* Tab Navigation Styles */
-.tabsContainer {
-  margin-bottom: 20px;
-  border-bottom: 1px solid var(--border);
-}
+/* Responsive design for volumes */
+@media (max-width: 768px) {
+  .volumeDetails {
+    grid-template-columns: 1fr;
+  }
 
-.tabsList {
-  display: flex;
-  gap: 4px;
-  padding: 0 20px;
-}
+  .volumeActions {
+    flex-direction: column;
+  }
 
-.tabItem {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 16px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--text-secondary);
-  border-bottom: 2px solid transparent;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  text-decoration: none;
-}
-
-.tabItem:hover {
-  color: var(--text-primary);
-  background-color: var(--bg-hover);
-}
-
-.activeTab {
-  color: var(--button);
-  border-bottom: 2px solid var(--button);
-}
-
-/* Protocol Badge Styles for Firewall Page */
-.protocolBadge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 4px 8px;
-  border-radius: 4px;
-  font-size: 12px;
-  font-weight: 500;
-  background-color: var(--bg-secondary);
-  color: var(--text-secondary);
-}
-
-.tcpBadge {
-  background-color: rgba(var(--primary-rgb), 0.1);
-  color: var(--button);
-}
-
-.udpBadge {
-  background-color: rgba(var(--warning-rgb), 0.1);
-  color: var(--warning);
-}
-
-.icmpBadge {
-  background-color: rgba(var(--success-rgb), 0.1);
-  color: var(--success);
-}
-
-/* Form Styles for Firewall Page */
-.formGroup {
-  margin-bottom: 16px;
-}
-
-.formLabel {
-  display: block;
-  margin-bottom: 6px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--text-primary);
-}
-
-.formInput,
-.formSelect {
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background-color: var(--bg-input);
-  color: var(--text-primary);
-  font-size: 14px;
-  transition: border-color 0.2s ease;
-}
-
-.formInput:focus,
-.formSelect:focus {
-  border-color: var(--button);
-  outline: none;
-}
-
-.formInput::placeholder {
-  color: var(--text-tertiary);
-}
-
-/* Toggle Switch Styles */
-.switch {
-  position: relative;
-  display: inline-block;
-  width: 48px;
-  height: 24px;
-}
-
-.switch input {
-  opacity: 0;
-  width: 0;
-  height: 0;
-}
-
-.slider {
-  position: absolute;
-  cursor: pointer;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: var(--bg-secondary);
-  transition: 0.4s;
-  border-radius: 24px;
-}
-
-.slider:before {
-  position: absolute;
-  content: '';
-  height: 18px;
-  width: 18px;
-  left: 3px;
-  bottom: 3px;
-  background-color: white;
-  transition: 0.4s;
-  border-radius: 50%;
-}
-
-input:checked + .slider {
-  background-color: var(--button);
-}
-
-input:focus + .slider {
-  box-shadow: 0 0 1px var(--button);
-}
-
-input:checked + .slider:before {
-  transform: translateX(24px);
-}
-
-/* Rule Table Styles */
-.ruleTable {
-  width: 100%;
-  border-collapse: collapse;
-  margin-bottom: 20px;
-  font-size: 14px;
-}
-
-.ruleTable th {
-  text-align: left;
-  padding: 12px 16px;
-  background-color: var(--bg-secondary);
-  color: var(--text-secondary);
-  font-weight: 500;
-  border-bottom: 1px solid var(--border);
-}
-
-.ruleTable td {
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--border);
-}
-
-.deleteRuleButton {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 4px;
-  background-color: transparent;
-  color: var(--danger);
-  border: none;
-  cursor: pointer;
-  transition: background-color 0.2s ease;
-}
-
-.deleteRuleButton:hover {
-  background-color: rgba(var(--danger-rgb), 0.1);
-}
-
-.addRuleButton {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 10px 16px;
-  background-color: var(--button);
-  color: white;
-  border: none;
-  border-radius: 6px;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color 0.2s ease;
-}
-
-.addRuleButton:hover {
-  background-color: var(--button-hover);
-}
-
-.addRuleForm {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 16px;
-  margin-bottom: 20px;
-}
-
-/* Firewall Section Styles */
-.firewallSection {
-  background-color: var(--bg-card);
-  border-radius: 8px;
-  padding: 20px;
-  margin-bottom: 20px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-}
-
-.toggleRow {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 16px 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.toggleRow:last-child {
-  border-bottom: none;
-}
-
-.toggleLabel {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 500;
-  margin-bottom: 4px;
-}
-
-.toggleDescription {
-  font-size: 13px;
-  color: var(--text-secondary);
+  .volumeHeader {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
 }
