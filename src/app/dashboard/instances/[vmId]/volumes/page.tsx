@@ -14,8 +14,6 @@ import styles from './page.module.css'
 // Icons
 const BackIcon = () => <DynamicSvgIcon height={18} className="rounded-none" iconName="left-arrow" />
 const VolumeIcon = () => <DynamicSvgIcon height={16} className="rounded-none" iconName="disk" />
-const AttachIcon = () => <DynamicSvgIcon height={14} className="rounded-none" iconName="attach-icon" />
-const DetachIcon = () => <DynamicSvgIcon height={14} className="rounded-none" iconName="detach-icon" />
 const ServerIcon = () => <DynamicSvgIcon height={16} className="rounded-none" iconName="server-icon" />
 const OverviewIcon = () => <DynamicSvgIcon height={16} className="rounded-none" iconName="overview-icon" />
 const NetworkIcon = () => <DynamicSvgIcon height={16} className="rounded-none" iconName="network-icon" />
@@ -115,26 +113,6 @@ const VolumesPage = () => {
     }
   }, [instance])
 
-  // Format date to a more readable format
-  const formatDate = (dateString: string | null) => {
-    if (!dateString) return '-'
-
-    const date = new Date(dateString)
-    return date.toLocaleString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    })
-  }
-
-  // Format price
-  const formatPrice = (price: number | undefined) => {
-    if (price === undefined || price === null) return '-'
-    return `$${price.toFixed(4)}/hour`
-  }
-
   // Format size
   const formatSize = (size: number) => {
     return `${size} GB`
@@ -156,25 +134,6 @@ const VolumesPage = () => {
         return styles.statusError
       default:
         return styles.statusDefault
-    }
-  }
-
-  // Get status icon based on status
-  const getStatusIcon = (status: string) => {
-    switch (status.toUpperCase()) {
-      case 'AVAILABLE':
-        return <DynamicSvgIcon height={14} className="rounded-none" iconName="check-circle" />
-      case 'ATTACHED':
-      case 'IN-USE':
-        return <DynamicSvgIcon height={14} className="rounded-none" iconName="attach-icon" />
-      case 'CREATING':
-        return <LoadingSpinner size="small" color="var(--button)" />
-      case 'DELETING':
-        return <LoadingSpinner size="small" color="#ef4444" />
-      case 'ERROR':
-        return <DynamicSvgIcon height={14} className="rounded-none" iconName="alert-circle" />
-      default:
-        return <DynamicSvgIcon height={14} className="rounded-none" iconName="info-icon" />
     }
   }
 
@@ -317,80 +276,49 @@ const VolumesPage = () => {
             <div className={styles.emptyState}>
               <VolumeIcon />
               <div className={styles.emptyTitle}>No volumes attached</div>
-              <div className={styles.emptyDescription}>This instance does not have any volumes attached to it.</div>
+              <div className={styles.emptyDescription}>This instance doesn&apos;t have any volumes attached to it.</div>
             </div>
           ) : (
-            <div className={styles.volumesList}>
-              {volumes.map((volume) => (
-                <div key={volume.id} className={styles.volumeCard}>
-                  <div className={styles.volumeHeader}>
-                    <div className={styles.volumeName}>
-                      <VolumeIcon />
-                      {volume.name}
-                    </div>
-                    <span className={`${styles.statusBadge} ${getStatusColor(volume.status)}`}>
-                      {getStatusIcon(volume.status)} {volume.status}
-                    </span>
-                  </div>
-
-                  <div className={styles.volumeDetails}>
-                    <div className={styles.detailsGrid}>
-                      <div className={styles.detailItem}>
-                        <span className={styles.detailLabel}>Size</span>
-                        <span className={styles.detailValue}>{formatSize(volume.size)}</span>
-                      </div>
-                      <div className={styles.detailItem}>
-                        <span className={styles.detailLabel}>Type</span>
-                        <span className={styles.detailValue}>{volume.type}</span>
-                      </div>
-                      <div className={styles.detailItem}>
-                        <span className={styles.detailLabel}>Region</span>
-                        <span className={styles.detailValue}>{volume.region}</span>
-                      </div>
-                      <div className={styles.detailItem}>
-                        <span className={styles.detailLabel}>Price</span>
-                        <span className={styles.detailValue}>{formatPrice(volume.price)}</span>
-                      </div>
-                      <div className={styles.detailItem}>
-                        <span className={styles.detailLabel}>Bootable</span>
-                        <span className={styles.detailValue}>
-                          {volume.bootable ? (
-                            <span className={styles.featureEnabled}>Yes</span>
-                          ) : (
-                            <span className={styles.featureDisabled}>No</span>
-                          )}
+            <div className={styles.tableContainer}>
+              <table className={styles.volumesTable}>
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Status</th>
+                    <th>Size</th>
+                    <th>Type</th>
+                    <th>Region</th>
+                    <th>Bootable</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {volumes.map((volume) => (
+                    <tr key={volume.id} className={styles.tableRow}>
+                      <td className={styles.nameCell}>
+                        <div className={styles.volumeName}>
+                          <VolumeIcon />
+                          {volume.name}
+                        </div>
+                      </td>
+                      <td>
+                        <span className={`${styles.statusBadge} ${getStatusColor(volume.status)}`}>
+                          {volume.status}
                         </span>
-                      </div>
-                      <div className={styles.detailItem}>
-                        <span className={styles.detailLabel}>Created</span>
-                        <span className={styles.detailValue}>{formatDate(volume.createdAt)}</span>
-                      </div>
-                    </div>
-
-                    {volume.last_billed_at && (
-                      <div className={styles.billingInfo}>
-                        <span className={styles.detailLabel}>Last Billed:</span>
-                        <span className={styles.detailValue}>{formatDate(volume.last_billed_at)}</span>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className={styles.volumeActions}>
-                    {volume.status === 'attached' || volume.status === 'in-use' ? (
-                      <Button className={`${styles.actionButton} ${styles.detachButton}`} disabled>
-                        <DetachIcon />
-                        Detach Volume
-                      </Button>
-                    ) : (
-                      <Button className={`${styles.actionButton} ${styles.attachButton}`} disabled>
-                        <AttachIcon />
-                        Attach Volume
-                      </Button>
-                    )}
-                    <span className={styles.comingSoon}>Coming Soon</span>
-                  </div>
-                </div>
-              ))}
+                      </td>
+                      <td className={styles.sizeCell}>{formatSize(volume.size)}</td>
+                      <td className={styles.typeCell}>{volume.type}</td>
+                      <td className={styles.regionCell}>{volume.region}</td>
+                      <td className={styles.bootableCell}>
+                        {volume.bootable ? (
+                          <span className={styles.featureEnabled}>Yes</span>
+                        ) : (
+                          <span className={styles.featureDisabled}>No</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
         </div>
