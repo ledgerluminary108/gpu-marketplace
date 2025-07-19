@@ -268,54 +268,73 @@
   line-height: 1.5;
 }
 
-/* Volumes List */
-.volumesList {
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
+/* Table Styles */
+.tableContainer {
+  overflow-x: auto;
 }
 
-.volumeCard {
+.volumesTable {
+  width: 100%;
+  border-collapse: collapse;
+  background-color: var(--cardDarkPurple);
+}
+
+.volumesTable thead {
   background-color: var(--bg);
-  border: 1px solid var(--bgSoft);
-  border-radius: 8px;
-  padding: 20px;
-  transition: all 0.2s ease;
 }
 
-.volumeCard:hover {
-  border-color: var(--textSoftDark);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-.volumeHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-  padding-bottom: 16px;
+.volumesTable th {
+  padding: 16px 20px;
+  text-align: left;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--textSoft);
   border-bottom: 1px solid var(--bgSoft);
+  white-space: nowrap;
+}
+
+.volumesTable td {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--bgSoft);
+  font-size: 14px;
+  color: var(--text);
+  vertical-align: middle;
+}
+
+.tableRow {
+  transition: background-color 0.2s ease;
+}
+
+.tableRow:hover {
+  background-color: rgba(255, 255, 255, 0.02);
+}
+
+.nameCell {
+  min-width: 200px;
 }
 
 .volumeName {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--text);
+  font-weight: 500;
+}
+
+.sizeCell,
+.typeCell,
+.regionCell,
+.bootableCell {
+  white-space: nowrap;
 }
 
 /* Status Badges */
 .statusBadge {
-  padding: 6px 12px;
-  border-radius: 6px;
+  padding: 4px 8px;
+  border-radius: 4px;
   font-size: 12px;
   font-weight: 500;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
 }
 
 .statusActive {
@@ -354,45 +373,6 @@
   border: 1px solid rgba(107, 114, 128, 0.3);
 }
 
-/* Volume Details */
-.volumeDetails {
-  margin-bottom: 20px;
-}
-
-.detailsGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 16px;
-  margin-bottom: 16px;
-}
-
-.detailItem {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 8px 0;
-}
-
-.detailLabel {
-  font-size: 14px;
-  color: var(--textSoft);
-  font-weight: 500;
-}
-
-.detailValue {
-  font-size: 14px;
-  color: var(--text);
-  font-weight: 500;
-}
-
-.billingInfo {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 12px 0;
-  border-top: 1px solid var(--bgSoft);
-}
-
 /* Feature badges */
 .featureEnabled {
   color: #10b981;
@@ -402,61 +382,6 @@
 .featureDisabled {
   color: #ef4444;
   font-weight: 500;
-}
-
-/* Volume Actions */
-.volumeActions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding-top: 16px;
-  border-top: 1px solid var(--bgSoft);
-}
-
-.actionButton {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  border-radius: 6px;
-  height: 36px;
-  padding: 0 16px;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.attachButton {
-  background-color: var(--button);
-  color: var(--soft);
-  border: 2px solid var(--border);
-}
-
-.attachButton:hover:not(:disabled) {
-  background-color: var(--border);
-  transform: translateY(-1px);
-}
-
-.detachButton {
-  background-color: rgba(239, 68, 68, 0.1);
-  color: #ef4444;
-  border: 1px solid #ef4444;
-}
-
-.detachButton:hover:not(:disabled) {
-  background-color: rgba(239, 68, 68, 0.2);
-  transform: translateY(-1px);
-}
-
-.actionButton:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.comingSoon {
-  font-size: 12px;
-  color: var(--textSoft);
-  font-style: italic;
 }
 
 /* Responsive Design */
@@ -472,21 +397,6 @@
     gap: 16px;
   }
 
-  .detailsGrid {
-    grid-template-columns: 1fr;
-  }
-
-  .volumeActions {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .volumeHeader {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
-  }
-
   .tabsList {
     overflow-x: auto;
     padding: 0 16px;
@@ -494,6 +404,19 @@
 
   .tabItem {
     white-space: nowrap;
+  }
+
+  .volumesTable {
+    font-size: 12px;
+  }
+
+  .volumesTable th,
+  .volumesTable td {
+    padding: 12px 16px;
+  }
+
+  .tableContainer {
+    margin: 0 -24px;
   }
 }
 
