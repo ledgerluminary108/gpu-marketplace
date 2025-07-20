@@ -5,7 +5,14 @@ import { Flex, Button } from '@radix-ui/themes'
 import Link from 'next/link'
 import { useRouter, useParams } from 'next/navigation'
 import { getGpuAction } from '@/api/GpuProvider'
-import { getVolumesByVm, type Volume } from '@/api/VolumeProvider'
+import {
+  getVolumesByVm,
+  attachVolume,
+  detachVolume,
+  type Volume,
+  type AttachVolumeParams,
+  type DetachVolumeParams
+} from '@/api/VolumeProvider'
 import DynamicSvgIcon from '@/components/icons/DynamicSvgIcon'
 import LoadingSpinner from '@/components/loading/LoadingSpinner'
 import { Snackbar } from '@/components/snackbar/SnackBar'
@@ -14,6 +21,8 @@ import styles from './page.module.css'
 // Icons
 const BackIcon = () => <DynamicSvgIcon height={18} className="rounded-none" iconName="left-arrow" />
 const VolumeIcon = () => <DynamicSvgIcon height={16} className="rounded-none" iconName="disk" />
+const AttachIcon = () => <DynamicSvgIcon height={14} className="rounded-none" iconName="attach-icon" />
+const DetachIcon = () => <DynamicSvgIcon height={14} className="rounded-none" iconName="detach-icon" />
 const ServerIcon = () => <DynamicSvgIcon height={16} className="rounded-none" iconName="server-icon" />
 const OverviewIcon = () => <DynamicSvgIcon height={16} className="rounded-none" iconName="overview-icon" />
 const NetworkIcon = () => <DynamicSvgIcon height={16} className="rounded-none" iconName="network-icon" />
@@ -49,6 +58,7 @@ const VolumesPage = () => {
   const [isVolumesLoading, setIsVolumesLoading] = useState<boolean>(false)
   const [error, setError] = useState<string | null>(null)
   const [volumesError, setVolumesError] = useState<string | null>(null)
+  const [actionLoading, setActionLoading] = useState<{ [key: number]: boolean }>({})
 
   // Fetch instance data
   const fetchInstanceData = useCallback(async () => {
@@ -113,6 +123,62 @@ const VolumesPage = () => {
     }
   }, [instance])
 
+  // Handle attach volume
+  const handleAttachVolume = async (volumeId: number) => {
+    if (!instance) return
+
+    try {
+      setActionLoading((prev) => ({ ...prev, [volumeId]: true }))
+
+      const params: AttachVolumeParams = {
+        volume_id: volumeId,
+        vm_id: instance.instance_id
+      }
+
+      const response = await attachVolume(params)
+
+      if (response.message) {
+        Snackbar({ message: response.message, type: 'success' })
+        // Refresh volumes list
+        fetchVolumes()
+      }
+    } catch (err) {
+      console.error('Error attaching volume:', err)
+      const errorMessage = err instanceof Error ? err.message : 'Failed to attach volume'
+      Snackbar({ message: errorMessage, type: 'error' })
+    } finally {
+      setActionLoading((prev) => ({ ...prev, [volumeId]: false }))
+    }
+  }
+
+  // Handle detach volume
+  const handleDetachVolume = async (volumeId: number) => {
+    if (!instance) return
+
+    try {
+      setActionLoading((prev) => ({ ...prev, [volumeId]: true }))
+
+      const params: DetachVolumeParams = {
+        volume_id: volumeId,
+        vm_id: instance.instance_id
+      }
+
+      const response = await detachVolume(params)
+
+      if (response.message) {
+        Snackbar({ message: response.message, type: 'success' })
+        // Refresh volumes list
+        fetchVolumes()
+      }
+    } catch (err) {
+      console.error('Error detaching volume:', err)
+      const errorMessage = err instanceof Error ? err.message : 'Failed to detach volume'
+      Snackbar({ message: errorMessage, type: 'error' })
+    } finally {
+      setActionLoading((prev) => ({ ...prev, [volumeId]: false }))
+    }
+  }
+
   // Format size
   const formatSize = (size: number) => {
     return `${size} GB`
@@ -135,6 +201,16 @@ const VolumesPage = () => {
       default:
         return styles.statusDefault
     }
+  }
+
+  // Check if volume can be attached
+  const canAttach = (status: string) => {
+    return status.toUpperCase() === 'AVAILABLE'
+  }
+
+  // Check if volume can be detached
+  const canDetach = (status: string) => {
+    return status.toUpperCase() === 'ATTACHED' || status.toUpperCase() === 'IN-USE'
   }
 
   // Refresh volumes
@@ -289,6 +365,7 @@ const VolumesPage = () => {
                     <th>Type</th>
                     <th>Region</th>
                     <th>Bootable</th>
+                    <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -313,6 +390,29 @@ const VolumesPage = () => {
                           <span className={styles.featureEnabled}>Yes</span>
                         ) : (
                           <span className={styles.featureDisabled}>No</span>
+                        )}
+                      </td>
+                      <td className={styles.actionsCell}>
+                        {canDetach(volume.status) ? (
+                          <Button
+                            className={`${styles.actionButton} ${styles.detachButton}`}
+                            onClick={() => handleDetachVolume(volume.id)}
+                            disabled={actionLoading[volume.id]}
+                          >
+                            {actionLoading[volume.id] ? <LoadingSpinner size="small" /> : <DetachIcon />}
+                            {actionLoading[volume.id] ? 'Detaching...' : 'Detach'}
+                          </Button>
+                        ) : canAttach(volume.status) ? (
+                          <Button
+                            className={`${styles.actionButton} ${styles.attachButton}`}
+                            onClick={() => handleAttachVolume(volume.id)}
+                            disabled={actionLoading[volume.id]}
+                          >
+                            {actionLoading[volume.id] ? <LoadingSpinner size="small" /> : <AttachIcon />}
+                            {actionLoading[volume.id] ? 'Attaching...' : 'Attach'}
+                          </Button>
+                        ) : (
+                          <span className={styles.noAction}>-</span>
                         )}
                       </td>
                     </tr>
