@@ -17,6 +17,7 @@ import DynamicSvgIcon from '@/components/icons/DynamicSvgIcon'
 import LoadingSpinner from '@/components/loading/LoadingSpinner'
 import { Snackbar } from '@/components/snackbar/SnackBar'
 import styles from './page.module.css'
+import socketService from '@/utils/socket'
 
 // Icons
 const BackIcon = () => <DynamicSvgIcon height={18} className="rounded-none" iconName="left-arrow" />
@@ -59,6 +60,7 @@ const VolumesPage = () => {
   const [error, setError] = useState<string | null>(null)
   const [volumesError, setVolumesError] = useState<string | null>(null)
   const [actionLoading, setActionLoading] = useState<{ [key: number]: boolean }>({})
+  const [socket, setSocket] = useState<any>(null)
 
   // Fetch instance data
   const fetchInstanceData = useCallback(async () => {
@@ -230,6 +232,49 @@ const VolumesPage = () => {
     }
   }, [instance, fetchVolumes])
 
+  // Initialize socket connection
+  useEffect(() => {
+    const socketInstance = socketService.initializeSocket()
+    setSocket(socketInstance)
+
+    return () => {
+      if (socketInstance) {
+        socketInstance.off('volume-status-updated')
+      }
+    }
+  }, [])
+
+  // Setup socket listeners for volume updates
+  useEffect(() => {
+    if (socket && instance) {
+      // Listen for volume status updates
+      socket.on('volume-status-updated', (data: any) => {
+        console.log('Volume status updated:', data)
+
+        // Update the specific volume in the list
+        setVolumes((prevVolumes) =>
+          prevVolumes.map((volume) => (volume.id === data.volume_id ? { ...volume, status: data.status } : volume))
+        )
+
+        // Show notification for status change
+        if (data.status) {
+          Snackbar({
+            message: `Volume ${data.volume_name || data.volume_id} status updated to ${data.status}`,
+            type: 'info'
+          })
+        }
+      })
+
+      // Join room for this specific instance to receive volume updates
+      socket.emit('join-volume-room', instance.instance_id)
+
+      return () => {
+        socket.off('volume-status-updated')
+        socket.emit('leave-volume-room', instance.instance_id)
+      }
+    }
+  }, [socket, instance])
+
   if (isLoading) {
     return (
       <Flex className={styles.bg} direction="column">
@@ -352,7 +397,7 @@ const VolumesPage = () => {
             <div className={styles.emptyState}>
               <VolumeIcon />
               <div className={styles.emptyTitle}>No volumes attached</div>
-              <div className={styles.emptyDescription}>This instance doesn&apos;t have any volumes attached to it.</div>
+              <div className={styles.emptyDescription}>This instance doesn't have any volumes attached to it.</div>
             </div>
           ) : (
             <div className={styles.tableContainer}>
