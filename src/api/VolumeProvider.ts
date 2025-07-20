@@ -7,7 +7,7 @@ interface Volume {
   hyperstack_volume_id: number
   name: string
   size: number
-  type: string // 'Cloud-SSD', 'Cloud-HDD', etc.
+  type: string // "Cloud-SSD", "Cloud-HDD", etc.
   region: string
   bootable: boolean
   image_id: number | null
@@ -55,6 +55,24 @@ interface CreateVolumeResponse {
 interface VolumeTypesResponse {
   status: string
   volumeTypes: string[]
+}
+
+// Define interface for attach volume parameters
+interface AttachVolumeParams {
+  volume_id: number
+  vm_id: number | string
+}
+
+// Define interface for detach volume parameters
+interface DetachVolumeParams {
+  volume_id: number
+  vm_id: number | string
+}
+
+// Define interface for attach/detach volume response
+interface VolumeActionResponse {
+  message: string
+  status?: string
 }
 
 // Function to get all volumes for the authenticated user
@@ -329,6 +347,116 @@ export const deleteVolume = async (volumeId: number): Promise<{ message: string 
   }
 }
 
+// Function to attach a volume to a VM
+export const attachVolume = async (params: AttachVolumeParams): Promise<VolumeActionResponse> => {
+  try {
+    const url = `${process.env.NEXT_PUBLIC_BACKEND_API_URL}/gpus/volume/attach-volume`
+    const token = localStorage.getItem('authToken')
+
+    if (!token) {
+      throw new Error('Authentication token not found. Please log in again.')
+    }
+
+    const result: AxiosResponse<VolumeActionResponse> = await axios.post(url, params, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      }
+    })
+
+    return result.data
+  } catch (error: unknown) {
+    console.error('Attach volume error:', error instanceof Error ? error.message : 'Unknown error')
+
+    if (axios.isAxiosError(error)) {
+      if (error.response) {
+        const statusCode = error.response.status
+        const errorData = error.response.data as { message?: string }
+        const errorMessage = errorData?.message || 'Failed to attach volume'
+
+        if (statusCode === 400) {
+          throw new Error(`Invalid request: ${errorMessage}`)
+        } else if (statusCode === 401) {
+          throw new Error('Authentication required. Please log in again.')
+        } else if (statusCode === 403) {
+          throw new Error("You don't have permission to attach this volume.")
+        } else if (statusCode === 404) {
+          throw new Error('Volume or instance not found.')
+        } else if (statusCode === 409) {
+          throw new Error('Volume is already attached or cannot be attached.')
+        } else if (statusCode >= 500) {
+          throw new Error('Server error. Please try again later.')
+        } else {
+          throw new Error(errorMessage)
+        }
+      } else if (error.request) {
+        throw new Error('No response from server. Please check your connection.')
+      } else {
+        throw new Error(`Request error: ${error.message}`)
+      }
+    } else if (error instanceof Error) {
+      throw new Error(error.message || 'Failed to attach volume')
+    } else {
+      throw new Error('Failed to attach volume')
+    }
+  }
+}
+
+// Function to detach a volume from a VM
+export const detachVolume = async (params: DetachVolumeParams): Promise<VolumeActionResponse> => {
+  try {
+    const url = `${process.env.NEXT_PUBLIC_BACKEND_API_URL}/gpus/volume/detach-volume`
+    const token = localStorage.getItem('authToken')
+
+    if (!token) {
+      throw new Error('Authentication token not found. Please log in again.')
+    }
+
+    const result: AxiosResponse<VolumeActionResponse> = await axios.post(url, params, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      }
+    })
+
+    return result.data
+  } catch (error: unknown) {
+    console.error('Detach volume error:', error instanceof Error ? error.message : 'Unknown error')
+
+    if (axios.isAxiosError(error)) {
+      if (error.response) {
+        const statusCode = error.response.status
+        const errorData = error.response.data as { message?: string }
+        const errorMessage = errorData?.message || 'Failed to detach volume'
+
+        if (statusCode === 400) {
+          throw new Error(`Invalid request: ${errorMessage}`)
+        } else if (statusCode === 401) {
+          throw new Error('Authentication required. Please log in again.')
+        } else if (statusCode === 403) {
+          throw new Error("You don't have permission to detach this volume.")
+        } else if (statusCode === 404) {
+          throw new Error('Volume or instance not found.')
+        } else if (statusCode === 409) {
+          throw new Error('Volume is not attached or cannot be detached.')
+        } else if (statusCode >= 500) {
+          throw new Error('Server error. Please try again later.')
+        } else {
+          throw new Error(errorMessage)
+        }
+      } else if (error.request) {
+        throw new Error('No response from server. Please check your connection.')
+      } else {
+        throw new Error(`Request error: ${error.message}`)
+      }
+    } else if (error instanceof Error) {
+      throw new Error(error.message || 'Failed to detach volume')
+    } else {
+      throw new Error('Failed to detach volume')
+    }
+  }
+}
+
 // Export the interfaces for use in other components
 export type {
   Volume,
@@ -336,5 +464,8 @@ export type {
   GetVolumesByVmResponse,
   CreateVolumeParams,
   CreateVolumeResponse,
-  VolumeTypesResponse
+  VolumeTypesResponse,
+  AttachVolumeParams,
+  DetachVolumeParams,
+  VolumeActionResponse
 }
