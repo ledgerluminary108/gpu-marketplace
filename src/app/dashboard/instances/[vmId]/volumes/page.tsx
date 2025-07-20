@@ -19,6 +19,23 @@ import { Snackbar } from '@/components/snackbar/SnackBar'
 import socketService from '@/utils/socket'
 import styles from './page.module.css'
 
+// Valid volume status types
+type VolumeStatus = 'error' | 'creating' | 'available' | 'attached' | 'in-use' | 'deleting'
+
+// Socket types
+interface Socket {
+  on: (event: string, callback: (data: VolumeStatusUpdateData) => void) => void
+  off: (event: string) => void
+  emit: (event: string, data?: string | number) => void
+}
+
+// Volume status update data type
+interface VolumeStatusUpdateData {
+  volume_id: number
+  volume_name?: string
+  status: string
+}
+
 // Icons
 const BackIcon = () => <DynamicSvgIcon height={18} className="rounded-none" iconName="left-arrow" />
 const VolumeIcon = () => <DynamicSvgIcon height={16} className="rounded-none" iconName="disk" />
@@ -48,6 +65,35 @@ interface GpuInstance {
   public_ip?: string | null
 }
 
+// Helper function to normalize status to valid Volume status
+const normalizeVolumeStatus = (status: string): VolumeStatus => {
+  const normalizedStatus = status.toLowerCase().replace(/[-_]/g, '-')
+
+  switch (normalizedStatus) {
+    case 'error':
+      return 'error'
+    case 'creating':
+    case 'build':
+    case 'building':
+      return 'creating'
+    case 'available':
+    case 'ready':
+      return 'available'
+    case 'attached':
+    case 'attach':
+      return 'attached'
+    case 'in-use':
+    case 'inuse':
+    case 'in_use':
+      return 'in-use'
+    case 'deleting':
+    case 'delete':
+      return 'deleting'
+    default:
+      return 'available' // Default fallback
+  }
+}
+
 const VolumesPage = () => {
   const router = useRouter()
   const params = useParams()
@@ -60,7 +106,7 @@ const VolumesPage = () => {
   const [error, setError] = useState<string | null>(null)
   const [volumesError, setVolumesError] = useState<string | null>(null)
   const [actionLoading, setActionLoading] = useState<{ [key: number]: boolean }>({})
-  const [socket, setSocket] = useState<any>(null)
+  const [socket, setSocket] = useState<Socket | null>(null)
 
   // Fetch instance data
   const fetchInstanceData = useCallback(async () => {
@@ -248,12 +294,14 @@ const VolumesPage = () => {
   useEffect(() => {
     if (socket && instance) {
       // Listen for volume status updates
-      socket.on('volume-status-updated', (data: any) => {
+      socket.on('volume-status-updated', (data: VolumeStatusUpdateData) => {
         console.log('Volume status updated:', data)
 
-        // Update the specific volume in the list
+        // Update the specific volume in the list with normalized status
         setVolumes((prevVolumes) =>
-          prevVolumes.map((volume) => (volume.id === data.volume_id ? { ...volume, status: data.status } : volume))
+          prevVolumes.map((volume) =>
+            volume.id === data.volume_id ? { ...volume, status: normalizeVolumeStatus(data.status) } : volume
+          )
         )
 
         // Show notification for status change
