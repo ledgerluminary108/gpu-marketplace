@@ -55,8 +55,6 @@ const RefreshIcon = () => <DynamicSvgIcon height={18} className="rounded-none" i
 const ExternalLink = () => <DynamicSvgIcon height={22} className="rounded-none" iconName="external-link" />
 const Search = () => <DynamicSvgIcon height={22} className="rounded-none" iconName="search" />
 const WalletIcon = () => <DynamicSvgIcon height={18} className="rounded-none" iconName="wallet-icon" />
-const InfoIcon = () => <DynamicSvgIcon height={18} className="rounded-none" iconName="info-icon" />
-const NetworkIcon = () => <DynamicSvgIcon height={18} className="rounded-none" iconName="network-icon" />
 const ChevronLeft = () => <DynamicSvgIcon height={18} className="rounded-none" iconName="chevron-left" />
 const ChevronRight = () => <DynamicSvgIcon height={18} className="rounded-none" iconName="chevron-right" />
 
@@ -281,19 +279,7 @@ const Instances = () => {
     router.push(`/dashboard/instances/${instance.instance_id}/console`)
   }
 
-  // Navigate to details page for an instance
-  const navigateToDetails = (instance: GpuInstance) => {
-    // Navigate to the details page with the instance ID
-    router.push(`/dashboard/instances/${instance.id}`)
-  }
-
-  // Navigate to networking page for an instance
-  const navigateToNetworking = (instance: GpuInstance) => {
-    // Navigate to the networking page with the instance ID
-    router.push(`/dashboard/instances/${instance.id}/networking`)
-  }
-
-  // Update the getActionItems function to include the restore action for hibernated instances
+  // Update the getActionItems function to remove "View Details" and "Manage Network"
   const getActionItems = (instance: GpuInstance): SelectItem[] => {
     // Check if the instance is being processed
     const isProcessing = processingInstances[instance.id] === true
@@ -302,22 +288,6 @@ const Instances = () => {
 
     // Start with the placeholder item
     const items: SelectItem[] = [{ label: 'Actions', name: 'placeholder', disabled: true }]
-
-    // Add view details option
-    items.push({
-      label: 'View Details',
-      name: 'details',
-      disabled: isProcessing
-    })
-
-    // Add networking option for active instances
-    if (isActive) {
-      items.push({
-        label: 'Manage Network',
-        name: 'networking',
-        disabled: isProcessing
-      })
-    }
 
     // Only add start button if instance is not active and not hibernated
     if (!isActive && !isHibernated) {
@@ -416,18 +386,6 @@ const Instances = () => {
   const handleInstanceAction = async (action: string, instance: GpuInstance) => {
     // Skip if placeholder is selected
     if (action === 'placeholder') return
-
-    // Handle navigation to details page
-    if (action === 'details') {
-      navigateToDetails(instance)
-      return
-    }
-
-    // Handle navigation to networking page
-    if (action === 'networking') {
-      navigateToNetworking(instance)
-      return
-    }
 
     // Special handling for delete action
     if (action === 'delete') {
@@ -815,19 +773,7 @@ const Instances = () => {
                           {activeInstancesPagination.items.map((instance) => (
                             <Table.Row key={instance.id}>
                               <Table.Cell className={styles.historyTableCell}>
-                                <Link
-                                  href="#"
-                                  className={styles.instanceNameLink}
-                                  onClick={(e) => {
-                                    e.preventDefault()
-                                    navigateToDetails(instance)
-                                  }}
-                                >
-                                  <Flex align="center" gap="1">
-                                    {instance.gpu_name}
-                                    <InfoIcon />
-                                  </Flex>
-                                </Link>
+                                <span className={styles.instanceNameText}>{instance.gpu_name}</span>
                               </Table.Cell>
                               <Table.Cell className={styles.historyTableCell}>{instance.flavor_name}</Table.Cell>
                               <Table.Cell className={styles.historyTableCell}>{instance.region}</Table.Cell>
@@ -846,41 +792,7 @@ const Instances = () => {
                               <Table.Cell className={styles.historyTableCell}>
                                 {formatDate(instance.createdAt)}
                               </Table.Cell>
-                              <Table.Cell className={styles.historyTableCell}>
-                                {instance.public_ip ? (
-                                  <Flex align="center" gap="1">
-                                    {instance.public_ip}
-                                    {instance.status.toUpperCase() === 'ACTIVE' && (
-                                      <Link
-                                        href="#"
-                                        className={styles.networkLink}
-                                        onClick={(e) => {
-                                          e.preventDefault()
-                                          navigateToNetworking(instance)
-                                        }}
-                                      >
-                                        <NetworkIcon />
-                                      </Link>
-                                    )}
-                                  </Flex>
-                                ) : (
-                                  <Flex align="center" gap="1">
-                                    -
-                                    {instance.status.toUpperCase() === 'ACTIVE' && (
-                                      <Link
-                                        href="#"
-                                        className={styles.networkLink}
-                                        onClick={(e) => {
-                                          e.preventDefault()
-                                          navigateToNetworking(instance)
-                                        }}
-                                      >
-                                        <NetworkIcon />
-                                      </Link>
-                                    )}
-                                  </Flex>
-                                )}
-                              </Table.Cell>
+                              <Table.Cell className={styles.historyTableCell}>{instance.public_ip || '-'}</Table.Cell>
                               <Table.Cell className={styles.historyTableCell}>
                                 <Link
                                   href="#"
