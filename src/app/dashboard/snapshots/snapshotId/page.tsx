@@ -1,11 +1,11 @@
 'use client'
-import Link from 'next/link'
-import { useRouter, useParams } from 'next/navigation'
 import { useEffect, useState, useCallback } from 'react'
 import { Flex, Text } from '@radix-ui/themes'
+import Link from 'next/link'
+import { useRouter, useParams } from 'next/navigation'
 import { Breadcrumb } from '@/components/breadCrumbs/BreadCrumb'
-import { Card } from '@/components/card/Card'
 import { Button } from '@/components/button/Button'
+import { Card } from '@/components/card/Card'
 import DynamicSvgIcon from '@/components/icons/DynamicSvgIcon'
 import LoadingSpinner from '@/components/loading/LoadingSpinner'
 import styles from './page.module.css'
@@ -162,7 +162,7 @@ const SnapshotDetailsPage = () => {
               {error || 'Snapshot not found'}
             </Text>
             <Text size="3" color="gray" align="center">
-              The snapshot you're looking for doesn't exist or has been deleted.
+              The snapshot you are looking for does not exist or has been deleted.
             </Text>
             <Button variant="black" name="Back to Snapshots" asLink href="/dashboard/snapshots" />
           </Flex>
