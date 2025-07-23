@@ -6,8 +6,11 @@ import * as Tabs from '@radix-ui/react-tabs'
 import { Flex, Button, Table, Link, TextField, Theme } from '@radix-ui/themes'
 import { useRouter } from 'next/navigation'
 import { manageVM, deleteVM, getGpuAction } from '@/api/GpuProvider'
+import { createSnapshot } from '@/api/Snapshot'
 import { getUserData } from '@/api/User'
 import DynamicSvgIcon from '@/components/icons/DynamicSvgIcon'
+import { FormInput } from '@/components/input/FormInput'
+import { FormTextArea } from '@/components/input/FormTextArea'
 import { FormSelect, type SelectItem } from '@/components/select/FormSelect'
 import { Snackbar } from '@/components/snackbar/SnackBar'
 import { useUser } from '@/context/UserContext'
@@ -98,6 +101,13 @@ const Instances = () => {
   // Add state for delete confirmation modal
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState<boolean>(false)
   const [instanceToDelete, setInstanceToDelete] = useState<GpuInstance | null>(null)
+
+  // Add state for snapshot creation modal
+  const [isSnapshotModalOpen, setIsSnapshotModalOpen] = useState<boolean>(false)
+  const [instanceToSnapshot, setInstanceToSnapshot] = useState<GpuInstance | null>(null)
+  const [snapshotName, setSnapshotName] = useState<string>('')
+  const [snapshotDescription, setSnapshotDescription] = useState<string>('')
+  const [isCreatingSnapshot, setIsCreatingSnapshot] = useState<boolean>(false)
 
   // Add a new state to track the FormSelect values
   const [actionSelections, setActionSelections] = useState<Record<number, string>>({})
@@ -323,6 +333,15 @@ const Instances = () => {
       })
     }
 
+    // Add snapshot option for active instances
+    if (isActive) {
+      items.push({
+        label: 'Create Snapshot',
+        name: 'snapshot',
+        disabled: isProcessing || instance.flavor_features?.no_snapshot === true
+      })
+    }
+
     // Always add hibernate option, but disable it if no_hibernation is true or instance is not active
     items.push({
       label: 'Hibernate',
@@ -345,7 +364,8 @@ const Instances = () => {
     stop: 'stop',
     'hard-reboot': 'hard-reboot',
     hibernate: 'hibernate',
-    restore: 'hibernate-restore'
+    restore: 'hibernate-restore',
+    snapshot: 'snapshot'
   }
 
   // Update the ACTION_MESSAGES to include messages for the restore action
@@ -375,10 +395,100 @@ const Instances = () => {
       success: 'Restored',
       error: 'Failed to restore'
     },
+    snapshot: {
+      pending: 'Creating snapshot',
+      success: 'Snapshot created',
+      error: 'Failed to create snapshot'
+    },
     delete: {
       pending: 'Deleting',
       success: 'Deleted',
       error: 'Failed to delete'
+    }
+  }
+
+  // Handle opening snapshot modal
+  const handleOpenSnapshotModal = (instance: GpuInstance) => {
+    setInstanceToSnapshot(instance)
+    // Set default snapshot name
+    setSnapshotName(`${instance.gpu_name}-snapshot-${new Date().toISOString().split('T')[0]}`)
+    setSnapshotDescription('')
+    setIsSnapshotModalOpen(true)
+  }
+
+  // Handle closing snapshot modal
+  const handleCloseSnapshotModal = () => {
+    setIsSnapshotModalOpen(false)
+    setInstanceToSnapshot(null)
+    setSnapshotName('')
+    setSnapshotDescription('')
+    setIsCreatingSnapshot(false)
+  }
+
+  // Handle creating snapshot
+  const handleCreateSnapshot = async () => {
+    if (!instanceToSnapshot || !snapshotName.trim()) {
+      Snackbar({ message: 'Please enter a snapshot name', type: 'error' })
+      return
+    }
+
+    try {
+      setIsCreatingSnapshot(true)
+
+      // Mark this instance as processing
+      setProcessingInstances((prev) => ({ ...prev, [instanceToSnapshot.id]: true }))
+
+      // Store the current action
+      setActionSelections((prev) => ({ ...prev, [instanceToSnapshot.id]: 'snapshot' }))
+
+      // Show pending message
+      Snackbar({
+        message: `Creating snapshot for ${instanceToSnapshot.gpu_name}...`,
+        type: 'info'
+      })
+
+      // Call the snapshot API
+      const response = await createSnapshot({
+        vmId: instanceToSnapshot.instance_id,
+        name: snapshotName.trim(),
+        description: snapshotDescription.trim()
+      })
+
+      if (response && response.message) {
+        // Show success message using the backend message
+        Snackbar({
+          message: response.message,
+          type: 'success'
+        })
+
+        // Reset the FormSelect to placeholder
+        setActionSelections((prev) => ({ ...prev, [instanceToSnapshot.id]: 'placeholder' }))
+
+        // Close the modal
+        handleCloseSnapshotModal()
+      } else {
+        // Show error message
+        Snackbar({
+          message: `Failed to create snapshot for ${instanceToSnapshot.gpu_name}`,
+          type: 'error'
+        })
+      }
+    } catch (error) {
+      console.error(`Error during snapshot creation:`, error)
+
+      // Show error message
+      const errorMessage =
+        error instanceof Error ? error.message : `Failed to create snapshot for ${instanceToSnapshot.gpu_name}`
+      Snackbar({
+        message: errorMessage,
+        type: 'error'
+      })
+    } finally {
+      setIsCreatingSnapshot(false)
+      // Unmark this instance as processing
+      if (instanceToSnapshot) {
+        setProcessingInstances((prev) => ({ ...prev, [instanceToSnapshot.id]: false }))
+      }
     }
   }
 
@@ -392,6 +502,12 @@ const Instances = () => {
       // Open the confirmation modal instead of using window.confirm
       setInstanceToDelete(instance)
       setIsDeleteModalOpen(true)
+      return
+    }
+
+    // Special handling for snapshot action
+    if (action === 'snapshot') {
+      handleOpenSnapshotModal(instance)
       return
     }
 
@@ -446,8 +562,9 @@ const Instances = () => {
 
       // Show error message
       const actionMessages = ACTION_MESSAGES[action]
+      const errorMessage = error instanceof Error ? error.message : `${actionMessages.error} ${instance.gpu_name}`
       Snackbar({
-        message: error instanceof Error ? error.message : `${actionMessages.error} ${instance.gpu_name}`,
+        message: errorMessage,
         type: 'error'
       })
     } finally {
@@ -503,8 +620,10 @@ const Instances = () => {
 
       // Show error message
       const actionMessages = ACTION_MESSAGES['delete']
+      const errorMessage =
+        error instanceof Error ? error.message : `${actionMessages.error} ${instanceToDelete.gpu_name}`
       Snackbar({
-        message: error instanceof Error ? error.message : `${actionMessages.error} ${instanceToDelete.gpu_name}`,
+        message: errorMessage,
         type: 'error'
       })
     } finally {
@@ -983,6 +1102,59 @@ const Instances = () => {
                 </Button>
                 <Button className={styles.deleteButton} onClick={handleConfirmDelete}>
                   Delete
+                </Button>
+              </Flex>
+            </Theme>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+
+      {/* Create Snapshot Modal */}
+      <Dialog.Root open={isSnapshotModalOpen} onOpenChange={setIsSnapshotModalOpen}>
+        <Dialog.Portal>
+          <Dialog.Overlay className={styles.dialogOverlay} />
+          <Dialog.Content className={styles.dialogContent}>
+            <Theme>
+              <Dialog.Title className={styles.modalTitle}>Create Snapshot</Dialog.Title>
+              <Dialog.Description className={styles.modalDescription}>
+                Create a snapshot of {instanceToSnapshot?.gpu_name}. This will capture the current state of your
+                instance.
+              </Dialog.Description>
+
+              <Flex direction="column" gap="4" mt="4">
+                <FormInput
+                  id="snapshot-name"
+                  type="text"
+                  label="Snapshot Name"
+                  placeholder="Enter snapshot name"
+                  value={snapshotName}
+                  onChange={(e) => setSnapshotName(e.target.value)}
+                  required
+                />
+
+                <FormTextArea
+                  id="snapshot-description"
+                  label="Description (Optional)"
+                  placeholder="Enter a description for this snapshot"
+                  value={snapshotDescription}
+                  onChange={(e) => setSnapshotDescription(e.target.value)}
+                />
+              </Flex>
+
+              <Flex justify="end" gap="3" mt="6">
+                <Button
+                  className={styles.cancelButton}
+                  onClick={handleCloseSnapshotModal}
+                  disabled={isCreatingSnapshot}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  className={styles.deployButton}
+                  onClick={handleCreateSnapshot}
+                  disabled={isCreatingSnapshot || !snapshotName.trim()}
+                >
+                  {isCreatingSnapshot ? 'Creating...' : 'Create Snapshot'}
                 </Button>
               </Flex>
             </Theme>
