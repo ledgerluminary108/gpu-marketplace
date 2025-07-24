@@ -8,14 +8,17 @@ interface Snapshot {
   name: string
   description: string
   vm_id: number
-  region_id: number
+  instance_id: number
+  region_id: string
   status: string
   is_image: boolean
   size: number
   has_floating_ip: boolean
   labels: string[]
-  created_at: string
-  updated_at: string
+  user_id: number
+  createdAt: string
+  updatedAt: string
+  deletedAt: string | null
 }
 
 interface CreateSnapshotRequest {
@@ -36,10 +39,7 @@ interface SnapshotResponse {
 }
 
 interface SnapshotsListResponse {
-  status: string
   snapshots: Snapshot[]
-  total: number
-  message?: string
 }
 
 interface InstanceResponse {
@@ -64,7 +64,7 @@ interface UpdateSnapshotTagsResponse {
 
 /**
  * Fetches all snapshots for the current user
- * @returns Object containing status, snapshots array, and total count
+ * @returns Object containing snapshots array
  */
 export const getAllSnapshots = async (): Promise<SnapshotsListResponse> => {
   try {
@@ -73,7 +73,7 @@ export const getAllSnapshots = async (): Promise<SnapshotsListResponse> => {
       throw new Error('No access token found')
     }
 
-    const url = `${API_URL}/snapshots`
+    const url = `${API_URL}/gpus/snapshot`
     const result: AxiosResponse<SnapshotsListResponse> = await axios.get(url, {
       headers: { Authorization: `Bearer ${token}` }
     })
