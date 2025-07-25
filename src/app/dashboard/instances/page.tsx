@@ -289,6 +289,11 @@ const Instances = () => {
     router.push(`/dashboard/instances/${instance.instance_id}/console`)
   }
 
+  // Navigate to instance details page
+  const navigateToInstanceDetails = (instance: GpuInstance) => {
+    router.push(`/dashboard/instances/${instance.instance_id}`)
+  }
+
   // Update the getActionItems function to remove "View Details" and "Manage Network"
   const getActionItems = (instance: GpuInstance): SelectItem[] => {
     // Check if the instance is being processed
@@ -892,7 +897,12 @@ const Instances = () => {
                           {activeInstancesPagination.items.map((instance) => (
                             <Table.Row key={instance.id}>
                               <Table.Cell className={styles.historyTableCell}>
-                                <span className={styles.instanceNameText}>{instance.gpu_name}</span>
+                                <span
+                                  className={styles.instanceNameText}
+                                  onClick={() => navigateToInstanceDetails(instance)}
+                                >
+                                  {instance.gpu_name}
+                                </span>
                               </Table.Cell>
                               <Table.Cell className={styles.historyTableCell}>{instance.flavor_name}</Table.Cell>
                               <Table.Cell className={styles.historyTableCell}>{instance.region}</Table.Cell>
