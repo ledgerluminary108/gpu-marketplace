@@ -307,6 +307,32 @@
   text-decoration: underline;
 }
 
+.instanceNameText {
+  font-weight: 500;
+  color: #2563eb;
+  cursor: pointer;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.instanceNameText:hover {
+  color: #1d4ed8;
+  text-decoration: underline;
+}
+
+.snapshotNameText {
+  font-weight: 500;
+  color: #2563eb;
+  cursor: pointer;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.snapshotNameText:hover {
+  color: #1d4ed8;
+  text-decoration: underline;
+}
+
 .networkLink {
   color: #6b7280;
   margin-left: 0.5rem;
