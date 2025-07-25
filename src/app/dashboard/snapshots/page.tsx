@@ -13,6 +13,14 @@ import { useUser } from '@/context/UserContext'
 import { initializeSocket, joinUserRoom } from '@/utils/socket'
 import styles from './page.module.css'
 
+// Type for snapshot update socket events
+interface SnapshotUpdateData {
+  snapshot_id: string | number
+  snapshot_name?: string
+  status: string
+  size?: number
+}
+
 const DiskIcon = () => <DynamicSvgIcon height={22} className="rounded-none" iconName="disk" />
 const RefreshIcon = () => <DynamicSvgIcon height={18} className="rounded-none" iconName="refresh-icon" />
 const Search = () => <DynamicSvgIcon height={22} className="rounded-none" iconName="search" />
@@ -133,7 +141,7 @@ const SnapshotsPage = () => {
           joinUserRoom(userId)
 
           // Listen for snapshot status updates
-          const handleSnapshotUpdate = (data: any) => {
+          const handleSnapshotUpdate = (data: SnapshotUpdateData) => {
             if (data && data.snapshot_id) {
               setSnapshots((prevSnapshots) => {
                 return prevSnapshots.map((snapshot) => {
@@ -681,7 +689,7 @@ const SnapshotsPage = () => {
             <Theme>
               <Dialog.Title className={styles.modalTitle}>Confirm Delete</Dialog.Title>
               <Dialog.Description className={styles.modalDescription}>
-                Are you sure you want to delete snapshot "{snapshotToDelete?.name}"? This action cannot be undone and
+                Are you sure you want to delete snapshot &quot;{snapshotToDelete?.name}&quot;? This action cannot be undone and
                 will permanently remove the snapshot and all its data.
               </Dialog.Description>
 
@@ -712,7 +720,7 @@ const SnapshotsPage = () => {
             <Theme>
               <Dialog.Title className={styles.modalTitle}>Create Instance from Snapshot</Dialog.Title>
               <Dialog.Description className={styles.modalDescription}>
-                Create a new instance from snapshot "{snapshotForInstance?.name}". The new instance will be created with
+                Create a new instance from snapshot &quot;{snapshotForInstance?.name}&quot;. The new instance will be created with
                 the same configuration and data as the snapshot.
               </Dialog.Description>
 
