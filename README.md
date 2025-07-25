@@ -11,7 +11,7 @@ This is the frontend for the rLoop GPU Marketplace built with **Next.js**, **Tai
 - Crypto deposit using AVAX USDT
 - SSH key management UI
 
-## 🛠 Tech Stack
+## 🛠 Tech Stack 
 
 - Next.js (App Router)
 - Tailwind CSS
