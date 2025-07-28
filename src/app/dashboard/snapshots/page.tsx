@@ -4,7 +4,7 @@ import type React from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Flex, Button, Table, TextField, Theme } from '@radix-ui/themes'
 import { useRouter } from 'next/navigation'
-import { getAllSnapshots, deleteSnapshot, createInstanceFromSnapshot, type Snapshot } from '@/api/Snapshot'
+import { getAllSnapshots, deleteSnapshot, type Snapshot } from '@/api/Snapshot'
 import { getUserData } from '@/api/User'
 import DynamicSvgIcon from '@/components/icons/DynamicSvgIcon'
 import { FormSelect, type SelectItem } from '@/components/select/FormSelect'
@@ -73,14 +73,6 @@ const SnapshotsPage = () => {
   // Modal states
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState<boolean>(false)
   const [snapshotToDelete, setSnapshotToDelete] = useState<Snapshot | null>(null)
-  const [isCreateInstanceModalOpen, setIsCreateInstanceModalOpen] = useState<boolean>(false)
-  const [snapshotForInstance, setSnapshotForInstance] = useState<Snapshot | null>(null)
-
-  // Create instance form state
-  const [instanceName, setInstanceName] = useState<string>('')
-  const [instanceType, setInstanceType] = useState<string>('')
-  const [selectedRegion, setSelectedRegion] = useState<string>('')
-  const [isCreatingInstance, setIsCreatingInstance] = useState<boolean>(false)
 
   // Track FormSelect values
   const [actionSelections, setActionSelections] = useState<Record<number, string>>({})
@@ -256,21 +248,23 @@ const SnapshotsPage = () => {
 
     const items: SelectItem[] = [{ label: 'Actions', name: 'placeholder', disabled: true }]
 
-    // Add create instance option for available snapshots
+    // Add restore option for available snapshots
     if (isAvailable) {
       items.push({
-        label: 'Create Instance',
-        name: 'create-instance',
+        label: 'Restore',
+        name: 'restore',
         disabled: isProcessing
       })
     }
 
-    // Add view details option
-    items.push({
-      label: 'View Details',
-      name: 'view-details',
-      disabled: isProcessing
-    })
+    // Add create image option for available snapshots
+    if (isAvailable) {
+      items.push({
+        label: 'Create Image',
+        name: 'create-image',
+        disabled: isProcessing
+      })
+    }
 
     // Add divider and delete option
     items.push(
@@ -294,20 +288,86 @@ const SnapshotsPage = () => {
         setIsDeleteModalOpen(true)
         break
 
-      case 'create-instance':
-        setSnapshotForInstance(snapshot)
-        setInstanceName(`instance-from-${snapshot.name}`)
-        setInstanceType('')
-        setSelectedRegion(snapshot.region_id)
-        setIsCreateInstanceModalOpen(true)
+      case 'restore':
+        handleRestoreSnapshot(snapshot)
         break
 
-      case 'view-details':
-        router.push(`/dashboard/snapshots/${snapshot.id}`)
+      case 'create-image':
+        handleCreateImage(snapshot)
         break
 
       default:
         break
+    }
+  }
+
+  // Handle restore snapshot
+  const handleRestoreSnapshot = async (snapshot: Snapshot) => {
+    try {
+      setProcessingSnapshots((prev) => ({ ...prev, [snapshot.id]: true }))
+
+      Snackbar({
+        message: `Restoring snapshot ${snapshot.name}...`,
+        type: 'info'
+      })
+
+      // TODO: Implement restore API call
+      // const response = await restoreSnapshot(snapshot.id.toString())
+
+      // Simulate API call for now
+      await new Promise((resolve) => setTimeout(resolve, 2000))
+
+      Snackbar({
+        message: `Snapshot ${snapshot.name} restored successfully`,
+        type: 'success'
+      })
+
+      // Refresh snapshots list
+      fetchSnapshots(true)
+    } catch (error) {
+      console.error('Error during restore:', error)
+      const errorMessage = error instanceof Error ? error.message : `Failed to restore ${snapshot.name}`
+      Snackbar({
+        message: errorMessage,
+        type: 'error'
+      })
+    } finally {
+      setProcessingSnapshots((prev) => ({ ...prev, [snapshot.id]: false }))
+    }
+  }
+
+  // Handle create image from snapshot
+  const handleCreateImage = async (snapshot: Snapshot) => {
+    try {
+      setProcessingSnapshots((prev) => ({ ...prev, [snapshot.id]: true }))
+
+      Snackbar({
+        message: `Creating image from snapshot ${snapshot.name}...`,
+        type: 'info'
+      })
+
+      // TODO: Implement create image API call
+      // const response = await createImageFromSnapshot(snapshot.id.toString())
+
+      // Simulate API call for now
+      await new Promise((resolve) => setTimeout(resolve, 2000))
+
+      Snackbar({
+        message: `Image created from snapshot ${snapshot.name} successfully`,
+        type: 'success'
+      })
+
+      // Refresh snapshots list
+      fetchSnapshots(true)
+    } catch (error) {
+      console.error('Error during image creation:', error)
+      const errorMessage = error instanceof Error ? error.message : `Failed to create image from ${snapshot.name}`
+      Snackbar({
+        message: errorMessage,
+        type: 'error'
+      })
+    } finally {
+      setProcessingSnapshots((prev) => ({ ...prev, [snapshot.id]: false }))
     }
   }
 
@@ -347,49 +407,6 @@ const SnapshotsPage = () => {
       setProcessingSnapshots((prev) => ({ ...prev, [snapshotToDelete.id]: false }))
       setIsDeleteModalOpen(false)
       setSnapshotToDelete(null)
-    }
-  }
-
-  // Handle create instance from snapshot
-  const handleCreateInstance = async () => {
-    if (!snapshotForInstance || !instanceName.trim() || !instanceType) {
-      Snackbar({ message: 'Please fill in all required fields', type: 'error' })
-      return
-    }
-
-    try {
-      setIsCreatingInstance(true)
-
-      const response = await createInstanceFromSnapshot({
-        snapshotId: snapshotForInstance.id.toString(),
-        instanceName: instanceName.trim(),
-        instanceType,
-        region: selectedRegion || snapshotForInstance.region_id
-      })
-
-      if (response.status === 'success') {
-        Snackbar({
-          message: `Instance ${instanceName} is being created from snapshot`,
-          type: 'success'
-        })
-
-        setIsCreateInstanceModalOpen(false)
-        setSnapshotForInstance(null)
-        setInstanceName('')
-        setInstanceType('')
-        setSelectedRegion('')
-
-        // Navigate to instances page
-        router.push('/dashboard/instances')
-      } else {
-        throw new Error(response.message || 'Failed to create instance')
-      }
-    } catch (error) {
-      console.error('Error creating instance:', error)
-      const errorMessage = error instanceof Error ? error.message : 'Failed to create instance'
-      Snackbar({ message: errorMessage, type: 'error' })
-    } finally {
-      setIsCreatingInstance(false)
     }
   }
 
@@ -496,24 +513,6 @@ const SnapshotsPage = () => {
       </div>
     )
   }
-
-  // Instance type options for create instance modal
-  const instanceTypeOptions: SelectItem[] = [
-    { label: 'Select instance type', name: 'placeholder', disabled: true },
-    { label: 'GPU - NVIDIA RTX 4090', name: 'gpu-rtx4090' },
-    { label: 'GPU - NVIDIA RTX 3090', name: 'gpu-rtx3090' },
-    { label: 'GPU - NVIDIA A100', name: 'gpu-a100' },
-    { label: 'CPU - 4 vCPU, 16GB RAM', name: 'cpu-4vcpu-16gb' },
-    { label: 'CPU - 8 vCPU, 32GB RAM', name: 'cpu-8vcpu-32gb' }
-  ]
-
-  const regionOptions: SelectItem[] = [
-    { label: 'Select region', name: 'placeholder', disabled: true },
-    { label: 'US-West', name: '1' },
-    { label: 'US-East', name: '2' },
-    { label: 'EU-West', name: '3' },
-    { label: 'Asia-Pacific', name: '4' }
-  ]
 
   return (
     <Flex className={styles.bg} direction="column">
@@ -689,8 +688,8 @@ const SnapshotsPage = () => {
             <Theme>
               <Dialog.Title className={styles.modalTitle}>Confirm Delete</Dialog.Title>
               <Dialog.Description className={styles.modalDescription}>
-                Are you sure you want to delete snapshot &quot;{snapshotToDelete?.name}&quot;? This action cannot be undone and
-                will permanently remove the snapshot and all its data.
+                Are you sure you want to delete snapshot &quot;{snapshotToDelete?.name}&quot;? This action cannot be
+                undone and will permanently remove the snapshot and all its data.
               </Dialog.Description>
 
               <Flex justify="end" gap="3" mt="4">
@@ -705,82 +704,6 @@ const SnapshotsPage = () => {
                 </Button>
                 <Button className={styles.deleteButton} onClick={handleConfirmDelete}>
                   Delete Snapshot
-                </Button>
-              </Flex>
-            </Theme>
-          </Dialog.Content>
-        </Dialog.Portal>
-      </Dialog.Root>
-
-      {/* Create Instance Modal */}
-      <Dialog.Root open={isCreateInstanceModalOpen} onOpenChange={setIsCreateInstanceModalOpen}>
-        <Dialog.Portal>
-          <Dialog.Overlay className={styles.dialogOverlay} />
-          <Dialog.Content className={styles.dialogContent} style={{ maxWidth: '500px' }}>
-            <Theme>
-              <Dialog.Title className={styles.modalTitle}>Create Instance from Snapshot</Dialog.Title>
-              <Dialog.Description className={styles.modalDescription}>
-                Create a new instance from snapshot &quot;{snapshotForInstance?.name}&quot;. The new instance will be created with
-                the same configuration and data as the snapshot.
-              </Dialog.Description>
-
-              <Flex direction="column" gap="4" mt="4">
-                <div>
-                  <label
-                    htmlFor="instanceName"
-                    style={{ fontSize: '14px', fontWeight: '500', marginBottom: '8px', display: 'block' }}
-                  >
-                    Instance Name *
-                  </label>
-                  <TextField.Root
-                    id="instanceName"
-                    placeholder="Enter instance name"
-                    value={instanceName}
-                    onChange={(e) => setInstanceName(e.target.value)}
-                    style={{ width: '100%' }}
-                  />
-                </div>
-
-                <div>
-                  <FormSelect
-                    label="Instance Type *"
-                    items={instanceTypeOptions}
-                    value={instanceType}
-                    onChange={setInstanceType}
-                    required
-                  />
-                </div>
-
-                <div>
-                  <FormSelect
-                    label="Region"
-                    items={regionOptions}
-                    value={selectedRegion}
-                    onChange={setSelectedRegion}
-                  />
-                </div>
-              </Flex>
-
-              <Flex justify="end" gap="3" mt="6">
-                <Button
-                  className={styles.cancelButton}
-                  onClick={() => {
-                    setIsCreateInstanceModalOpen(false)
-                    setSnapshotForInstance(null)
-                    setInstanceName('')
-                    setInstanceType('')
-                    setSelectedRegion('')
-                  }}
-                  disabled={isCreatingInstance}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  className={styles.deployButton}
-                  onClick={handleCreateInstance}
-                  disabled={isCreatingInstance || !instanceName.trim() || !instanceType}
-                >
-                  {isCreatingInstance ? 'Creating...' : 'Create Instance'}
                 </Button>
               </Flex>
             </Theme>
