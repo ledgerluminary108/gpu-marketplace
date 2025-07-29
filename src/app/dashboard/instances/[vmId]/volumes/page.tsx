@@ -295,8 +295,6 @@ const VolumesPage = () => {
     if (socket && instance) {
       // Listen for volume status updates
       socket.on('volume-status-updated', (data: VolumeStatusUpdateData) => {
-        console.log('Volume status updated:', data)
-
         // Update the specific volume in the list with normalized status
         setVolumes((prevVolumes) =>
           prevVolumes.map((volume) =>

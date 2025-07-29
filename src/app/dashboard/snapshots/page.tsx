@@ -133,8 +133,6 @@ const SnapshotsPage = () => {
 
           // Listen for snapshot status updates - matching backend event name exactly
           const handleSnapshotStatusUpdate = (data: SnapshotStatusUpdate) => {
-            console.log('Received snapshot status update:', data)
-
             if (data && data.snapshot_id) {
               setSnapshots((prevSnapshots) => {
                 return prevSnapshots.map((snapshot) => {
@@ -145,7 +143,6 @@ const SnapshotsPage = () => {
                       ...(data.size !== undefined && { size: data.size })
                     }
 
-                    console.log('Updated snapshot:', updatedSnapshot)
                     return updatedSnapshot
                   }
                   return snapshot
