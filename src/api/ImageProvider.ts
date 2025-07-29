@@ -1,4 +1,4 @@
-import axios, { AxiosResponse } from 'axios'
+import axios, { type AxiosResponse } from 'axios'
 
 // Define interfaces based on the actual API response structure
 interface ImageLabel {
@@ -18,7 +18,7 @@ interface ImageDetails {
   snapshot: null
   is_public: boolean
   created_at: string
-  labels: ImageLabel[] // Replace any[] with a specific type
+  labels: ImageLabel[]
 }
 
 interface RegionImageGroup {
@@ -39,15 +39,38 @@ interface ImageResponse {
   status: string
 }
 
+// Interface for individual image operations
+interface Image {
+  id: number
+  name: string
+  description: string | null
+  region_id: string
+  region_name: string
+  type: string
+  version: string
+  size: number
+  display_size: string
+  is_public: boolean
+  created_at: string
+  labels: ImageLabel[]
+  status: 'AVAILABLE' | 'CREATING' | 'DELETING' | 'ERROR'
+}
+
+// Interface for delete response
+interface DeleteImageResponse {
+  status: 'success' | 'error'
+  message: string
+}
+
 /**
  * Fetches image data from the backend API
- * 
+ *
  * @returns Promise containing image data organized by regions
  */
 export const getImageAction = async (): Promise<ImageResponse> => {
   try {
     const url = `${process.env.NEXT_PUBLIC_BACKEND_API_URL}/getimage`
-    
+
     // Use a safer approach to get token from localStorage
     let token: string | null = null
     if (typeof window !== 'undefined') {
@@ -59,7 +82,7 @@ export const getImageAction = async (): Promise<ImageResponse> => {
         Authorization: token ? `Bearer ${token}` : ''
       }
     })
-    
+
     return result.data
   } catch (error: unknown) {
     if (axios.isAxiosError(error)) {
@@ -74,3 +97,77 @@ export const getImageAction = async (): Promise<ImageResponse> => {
     }
   }
 }
+
+/**
+ * Fetches all user images (custom images created by the user)
+ *
+ * @returns Promise containing user's custom images
+ */
+export const getAllImages = async (): Promise<{ images: Image[] }> => {
+  try {
+    const url = `${process.env.NEXT_PUBLIC_BACKEND_API_URL}/images`
+
+    let token: string | null = null
+    if (typeof window !== 'undefined') {
+      token = localStorage.getItem('authToken')
+    }
+
+    const result: AxiosResponse<{ images: Image[] }> = await axios.get(url, {
+      headers: {
+        Authorization: token ? `Bearer ${token}` : ''
+      }
+    })
+
+    return result.data
+  } catch (error: unknown) {
+    if (axios.isAxiosError(error)) {
+      console.error('API Error:', error.response?.data || error.message)
+      throw new Error(`API Error: ${error.response?.status || ''} ${error.message}`)
+    } else if (error instanceof Error) {
+      console.error('Error:', error.message)
+      throw new Error(error.message || 'An unknown error occurred')
+    } else {
+      console.error('Unexpected error:', error)
+      throw new Error('An unexpected error occurred')
+    }
+  }
+}
+
+/**
+ * Deletes a custom image
+ *
+ * @param imageId - The ID of the image to delete
+ * @returns Promise containing the delete response
+ */
+export const deleteImage = async (imageId: string): Promise<DeleteImageResponse> => {
+  try {
+    const url = `${process.env.NEXT_PUBLIC_BACKEND_API_URL}/images/${imageId}`
+
+    let token: string | null = null
+    if (typeof window !== 'undefined') {
+      token = localStorage.getItem('authToken')
+    }
+
+    const result: AxiosResponse<DeleteImageResponse> = await axios.delete(url, {
+      headers: {
+        Authorization: token ? `Bearer ${token}` : ''
+      }
+    })
+
+    return result.data
+  } catch (error: unknown) {
+    if (axios.isAxiosError(error)) {
+      console.error('API Error:', error.response?.data || error.message)
+      throw new Error(`API Error: ${error.response?.status || ''} ${error.message}`)
+    } else if (error instanceof Error) {
+      console.error('Error:', error.message)
+      throw new Error(error.message || 'An unknown error occurred')
+    } else {
+      console.error('Unexpected error:', error)
+      throw new Error('An unexpected error occurred')
+    }
+  }
+}
+
+// Export the Image type for use in other components
+export type { Image, ImageLabel, ImageDetails, RegionImageGroup, ImageResponse, DeleteImageResponse }
