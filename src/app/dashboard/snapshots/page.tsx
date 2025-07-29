@@ -13,10 +13,9 @@ import { useUser } from '@/context/UserContext'
 import { initializeSocket, joinUserRoom } from '@/utils/socket'
 import styles from './page.module.css'
 
-// Type for snapshot update socket events
-interface SnapshotUpdateData {
+// Type for snapshot update socket events - matching backend emission
+interface SnapshotStatusUpdate {
   snapshot_id: string | number
-  snapshot_name?: string
   status: string
   size?: number
 }
@@ -132,41 +131,47 @@ const SnapshotsPage = () => {
           const socket = initializeSocket()
           joinUserRoom(userId)
 
-          // Listen for snapshot status updates
-          const handleSnapshotUpdate = (data: SnapshotUpdateData) => {
+          // Listen for snapshot status updates - matching backend event name
+          const handleSnapshotStatusUpdate = (data: SnapshotStatusUpdate) => {
+            console.log('Received snapshot status update:', data)
+
             if (data && data.snapshot_id) {
               setSnapshots((prevSnapshots) => {
                 return prevSnapshots.map((snapshot) => {
                   if (snapshot.id.toString() === data.snapshot_id.toString()) {
-                    return {
+                    const updatedSnapshot = {
                       ...snapshot,
                       status: data.status,
                       ...(data.size !== undefined && { size: data.size })
                     }
+
+                    console.log('Updated snapshot:', updatedSnapshot)
+                    return updatedSnapshot
                   }
                   return snapshot
                 })
               })
 
               // Show notification for status changes
-              if (data.status === 'AVAILABLE') {
+              if (data.status === 'SUCCESSFUL') {
                 Snackbar({
-                  message: `Snapshot ${data.snapshot_name || data.snapshot_id} is now available`,
+                  message: `Snapshot ${data.snapshot_id} is now available`,
                   type: 'success'
                 })
               } else if (data.status === 'ERROR') {
                 Snackbar({
-                  message: `Snapshot ${data.snapshot_name || data.snapshot_id} failed to create`,
+                  message: `Snapshot ${data.snapshot_id} failed to create`,
                   type: 'error'
                 })
               }
             }
           }
 
-          socket.on('snapshotStatusUpdate', handleSnapshotUpdate)
+          // Listen for the exact event name from backend
+          socket.on('snapshot_status_updated', handleSnapshotStatusUpdate)
 
           cleanup = () => {
-            socket.off('snapshotStatusUpdate', handleSnapshotUpdate)
+            socket.off('snapshot_status_updated', handleSnapshotStatusUpdate)
           }
         }
       } catch (error) {
@@ -225,16 +230,19 @@ const SnapshotsPage = () => {
     return REGION_MAP[regionId] || `Region ${regionId}`
   }
 
-  // Get status badge color based on status
+  // Get status badge color based on status - updated to match backend statuses
   const getStatusColor = (status: string) => {
     switch (status.toUpperCase()) {
+      case 'SUCCESSFUL':
       case 'AVAILABLE':
         return styles.statusActive
       case 'CREATING':
+      case 'PENDING':
         return styles.statusPending
       case 'DELETING':
         return styles.statusDeleted
       case 'ERROR':
+      case 'FAILED':
         return styles.statusError
       default:
         return styles.statusDefault
@@ -244,7 +252,7 @@ const SnapshotsPage = () => {
   // Get action items for snapshots
   const getActionItems = (snapshot: Snapshot): SelectItem[] => {
     const isProcessing = processingSnapshots[snapshot.id] === true
-    const isAvailable = snapshot.status.toUpperCase() === 'AVAILABLE'
+    const isAvailable = ['SUCCESSFUL', 'AVAILABLE'].includes(snapshot.status.toUpperCase())
 
     const items: SelectItem[] = [{ label: 'Actions', name: 'placeholder', disabled: true }]
 
