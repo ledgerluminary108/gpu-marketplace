@@ -131,7 +131,7 @@ const SnapshotsPage = () => {
           const socket = initializeSocket()
           joinUserRoom(userId)
 
-          // Listen for snapshot status updates - matching backend event name
+          // Listen for snapshot status updates - matching backend event name exactly
           const handleSnapshotStatusUpdate = (data: SnapshotStatusUpdate) => {
             console.log('Received snapshot status update:', data)
 
@@ -167,11 +167,11 @@ const SnapshotsPage = () => {
             }
           }
 
-          // Listen for the exact event name from backend
-          socket.on('snapshot_status_updated', handleSnapshotStatusUpdate)
+          // Listen for the exact event name from backend: 'snapshotStatusUpdate'
+          socket.on('snapshotStatusUpdate', handleSnapshotStatusUpdate)
 
           cleanup = () => {
-            socket.off('snapshot_status_updated', handleSnapshotStatusUpdate)
+            socket.off('snapshotStatusUpdate', handleSnapshotStatusUpdate)
           }
         }
       } catch (error) {
