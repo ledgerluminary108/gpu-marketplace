@@ -181,7 +181,7 @@ export const deleteSnapshot = async (snapshotId: string): Promise<DeleteSnapshot
       throw new Error('No access token found')
     }
 
-    const url = `${API_URL}/gpus/snapshots/${snapshotId}`
+    const url = `${API_URL}/gpus/snapshot/${snapshotId}`
     const result: AxiosResponse<DeleteSnapshotResponse> = await axios.delete(url, {
       headers: { Authorization: `Bearer ${token}` }
     })
