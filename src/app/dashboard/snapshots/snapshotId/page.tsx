@@ -17,7 +17,7 @@ interface SnapshotDetails {
   instanceId: string
   instanceName: string
   size: number
-  status: 'creating' | 'available' | 'deleting' | 'error'
+  status: 'creating' | 'success' | 'deleting' | 'error'
   createdAt: string
   region: string
   encrypted: boolean
@@ -54,7 +54,7 @@ const SnapshotDetailsPage = () => {
         instanceId: 'inst-1',
         instanceName: 'ml-training-gpu',
         size: 50,
-        status: 'available',
+        status: 'success',
         createdAt: '2024-01-15T10:30:00Z',
         region: 'us-west-2',
         encrypted: true,
@@ -109,7 +109,7 @@ const SnapshotDetailsPage = () => {
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'available':
+      case 'success':
         return '#10b981'
       case 'creating':
         return '#f59e0b'
@@ -192,7 +192,7 @@ const SnapshotDetailsPage = () => {
             variant="black"
             name="Create Instance"
             onClick={handleCreateInstance}
-            disabled={snapshot.status !== 'available'}
+            disabled={snapshot.status !== 'success'}
           />
           <Button
             variant="gray"
@@ -346,7 +346,7 @@ const SnapshotDetailsPage = () => {
                 variant="black"
                 name="Create Instance from Snapshot"
                 onClick={handleCreateInstance}
-                disabled={snapshot.status !== 'available'}
+                disabled={snapshot.status !== 'success'}
                 fullWidth
               />
 
