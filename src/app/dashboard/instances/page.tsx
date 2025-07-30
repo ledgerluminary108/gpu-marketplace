@@ -471,6 +471,9 @@ const Instances = () => {
 
         // Close the modal
         handleCloseSnapshotModal()
+
+        // Navigate to snapshots page
+        router.push('/dashboard/snapshots')
       } else {
         // Show error message
         Snackbar({
