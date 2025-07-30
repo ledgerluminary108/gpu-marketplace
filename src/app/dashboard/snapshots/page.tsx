@@ -150,7 +150,7 @@ const SnapshotsPage = () => {
               })
 
               // Show notification for status changes
-              if (data.status === 'SUCCESSFUL') {
+              if (data.status === 'SUCCESS') {
                 Snackbar({
                   message: `Snapshot ${data.snapshot_id} is now available`,
                   type: 'success'
@@ -230,8 +230,7 @@ const SnapshotsPage = () => {
   // Get status badge color based on status - updated to match backend statuses
   const getStatusColor = (status: string) => {
     switch (status.toUpperCase()) {
-      case 'SUCCESSFUL':
-      case 'AVAILABLE':
+      case 'SUCCESS':
         return styles.statusActive
       case 'CREATING':
       case 'PENDING':
@@ -249,7 +248,7 @@ const SnapshotsPage = () => {
   // Get action items for snapshots
   const getActionItems = (snapshot: Snapshot): SelectItem[] => {
     const isProcessing = processingSnapshots[snapshot.id] === true
-    const isAvailable = ['SUCCESSFUL', 'AVAILABLE'].includes(snapshot.status.toUpperCase())
+    const isAvailable = snapshot.status.toUpperCase() === 'SUCCESS'
 
     const items: SelectItem[] = [{ label: 'Actions', name: 'placeholder', disabled: true }]
 
