@@ -389,16 +389,16 @@ const SnapshotsPage = () => {
 
       const response = await deleteSnapshot(snapshotToDelete.id.toString())
 
-      if (response.status === 'success') {
+      if (response && response.status === 'success') {
         Snackbar({
-          message: `Deleted ${snapshotToDelete.name} successfully`,
+          message: response.message || `Deleted ${snapshotToDelete.name} successfully`,
           type: 'success'
         })
 
         // Remove the snapshot from the list immediately
         setSnapshots((prev) => prev.filter((s) => s.id !== snapshotToDelete.id))
       } else {
-        throw new Error(response.message || 'Failed to delete snapshot')
+        throw new Error(response?.message || 'Failed to delete snapshot')
       }
     } catch (error) {
       console.error('Error during delete:', error)
