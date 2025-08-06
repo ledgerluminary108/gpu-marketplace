@@ -30,14 +30,12 @@ const ProfileIcon = () => <DynamicSvgIcon height={26} className="rounded-none" i
 const LogoutIcon = () => <DynamicSvgIcon height={22} className="rounded-none" iconName="logout-icon" />
 const VolumeIcon = () => <DynamicSvgIcon height={26} className="rounded-none" iconName="disk" />
 const SnapshotIcon = () => <DynamicSvgIcon height={26} className="rounded-none" iconName="camera-icon" />
-const ImageIcon = () => <DynamicSvgIcon height={26} className="rounded-none" iconName="camera-icon" />
 
 export const sidebarClusterMenu: SidebarMenu[] = [
   { name: 'Deploy GPU Instance', href: '/dashboard/create-cluster', icon: <CreateClusterIcon /> },
   { name: 'Instances', href: '/dashboard/instances', icon: <InstanceIcon /> },
   { name: 'Volumes', href: '/dashboard/volumes', icon: <VolumeIcon /> },
   { name: 'Snapshots', href: '/dashboard/snapshots', icon: <SnapshotIcon /> },
-  { name: 'Images', href: '/dashboard/images', icon: <ImageIcon /> },
   { name: 'Reserved Instances', href: '/dashboard/quotes', icon: <QuoteIcon /> },
   { name: 'Billing', href: '/dashboard/billing', icon: <BillingIcon /> },
   { name: 'Profile', href: '/dashboard/profile', icon: <ProfileIcon /> }
