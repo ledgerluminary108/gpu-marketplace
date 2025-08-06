@@ -8,52 +8,55 @@ interface ImageLabel {
 
 interface ImageDetails {
   id: number
+  hyperstack_image_id: number
+  openstack_id: string
+  snapshot_id: number | null
+  user_id: number
   name: string
-  region_name: string
-  type: string
   version: string
-  size: number
-  display_size: string
-  description: string | null
-  snapshot: null
-  is_public: boolean
-  created_at: string
-  labels: ImageLabel[]
-}
-
-interface RegionImageGroup {
-  region_name: string
-  green_status: 'GREEN' | 'NOT_GREEN'
   type: string
-  logo: string | null
-  images: ImageDetails[]
+  region_id: number
+  region_name: string
+  org_ids: number[]
+  organizations: number[]
+  size: string
+  display_size: string
+  is_public: boolean
+  is_deleted: boolean
+  labels: ImageLabel[]
+  createdAt: string
+  updatedAt: string
+  deletedAt: string | null
 }
 
 // Updated to match the actual API response structure
 interface ImageResponse {
-  data: {
-    status: boolean | string
-    message: string
-    images: RegionImageGroup[]
-  }
-  status: string
+  images: ImageDetails[]
 }
 
 // Interface for individual image operations
 interface Image {
   id: number
+  hyperstack_image_id: number
+  openstack_id: string
+  snapshot_id: number | null
+  user_id: number
   name: string
-  description: string | null
-  region_id: string
-  region_name: string
-  type: string
   version: string
-  size: number
+  type: string
+  region_id: number
+  region_name: string
+  org_ids: number[]
+  organizations: number[]
+  size: string
   display_size: string
   is_public: boolean
-  created_at: string
+  is_deleted: boolean
   labels: ImageLabel[]
-  status: 'AVAILABLE' | 'CREATING' | 'DELETING' | 'ERROR'
+  createdAt: string
+  updatedAt: string
+  deletedAt: string | null
+  status?: 'AVAILABLE' | 'CREATING' | 'DELETING' | 'ERROR'
 }
 
 // Interface for delete response
@@ -65,11 +68,11 @@ interface DeleteImageResponse {
 /**
  * Fetches image data from the backend API
  *
- * @returns Promise containing image data organized by regions
+ * @returns Promise containing image data
  */
 export const getImageAction = async (): Promise<ImageResponse> => {
   try {
-    const url = `${process.env.NEXT_PUBLIC_BACKEND_API_URL}/getimage`
+    const url = `${process.env.NEXT_PUBLIC_BACKEND_API_URL}/gpus/snapshot/image`
 
     // Use a safer approach to get token from localStorage
     let token: string | null = null
@@ -105,7 +108,7 @@ export const getImageAction = async (): Promise<ImageResponse> => {
  */
 export const getAllImages = async (): Promise<{ images: Image[] }> => {
   try {
-    const url = `${process.env.NEXT_PUBLIC_BACKEND_API_URL}/images`
+    const url = `${process.env.NEXT_PUBLIC_BACKEND_API_URL}/gpus/snapshot/image`
 
     let token: string | null = null
     if (typeof window !== 'undefined') {
@@ -170,4 +173,4 @@ export const deleteImage = async (imageId: string): Promise<DeleteImageResponse>
 }
 
 // Export the Image type for use in other components
-export type { Image, ImageLabel, ImageDetails, RegionImageGroup, ImageResponse, DeleteImageResponse }
+export type { Image, ImageLabel, ImageDetails, ImageResponse, DeleteImageResponse }

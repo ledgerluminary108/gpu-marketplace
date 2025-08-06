@@ -44,14 +44,6 @@ const imagesTableHeaderItems = [
 // Fixed number of rows to display in the table
 const FIXED_TABLE_ROWS = 10
 
-// Region mapping
-const REGION_MAP: Record<string, string> = {
-  '1': 'US-West',
-  '2': 'US-East',
-  '3': 'EU-West',
-  '4': 'Asia-Pacific'
-}
-
 const ImagesPage = () => {
   const router = useRouter()
   const [searchTerm, setSearchTerm] = useState<string>('')
@@ -93,10 +85,21 @@ const ImagesPage = () => {
       if (response && response.images) {
         // Sort images by creation date (newest first)
         const sortedImages = [...response.images].sort(
-          (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+          (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
         )
 
-        setImages(sortedImages)
+        // Add status field for compatibility with existing code
+        const imagesWithStatus = sortedImages.map((image) => ({
+          ...image,
+          status: image.is_deleted ? ('DELETED' as const) : ('AVAILABLE' as const),
+          created_at: image.createdAt, // Add compatibility field
+          region_name: image.region_name,
+          size: parseInt(image.size), // Convert string size to number for compatibility
+          display_size: image.display_size,
+          description: null // Add description field for compatibility
+        }))
+
+        setImages(imagesWithStatus)
         // Reset to first page when data changes
         setCurrentPage(1)
 
@@ -214,16 +217,14 @@ const ImagesPage = () => {
     }
   }
 
-  // Format size
-  const formatSize = (sizeBytes: number) => {
-    if (sizeBytes === 0) return '-'
-    const sizeGB = sizeBytes / (1024 * 1024 * 1024)
-    return `${sizeGB.toFixed(2)} GB`
+  // Format size - now using display_size from API
+  const formatSize = (image: Image) => {
+    return image.display_size || '-'
   }
 
-  // Get region name from region_id
-  const getRegionName = (regionId: string) => {
-    return REGION_MAP[regionId] || `Region ${regionId}`
+  // Get region name from region_name field
+  const getRegionName = (regionName: string) => {
+    return regionName || 'Unknown Region'
   }
 
   // Get status badge color based on status
@@ -234,6 +235,8 @@ const ImagesPage = () => {
       case 'CREATING':
         return styles.statusPending
       case 'DELETING':
+        return styles.statusDeleted
+      case 'DELETED':
         return styles.statusDeleted
       case 'ERROR':
         return styles.statusError
@@ -246,7 +249,7 @@ const ImagesPage = () => {
   const getTypeColor = (isPublic: boolean, type: string) => {
     if (isPublic) {
       return styles.typePublic
-    } else if (type === 'custom') {
+    } else if (type.toLowerCase() === 'snapshot') {
       return styles.typeCustom
     } else {
       return styles.typeSystem
@@ -256,7 +259,7 @@ const ImagesPage = () => {
   // Get action items for images
   const getActionItems = (image: Image): SelectItem[] => {
     const isProcessing = processingImages[image.id] === true
-    const isAvailable = image.status.toUpperCase() === 'AVAILABLE'
+    const isAvailable = image.status?.toUpperCase() === 'AVAILABLE'
 
     const items: SelectItem[] = [{ label: 'Actions', name: 'placeholder', disabled: true }]
 
@@ -411,11 +414,10 @@ const ImagesPage = () => {
     return images.filter(
       (image) =>
         image.name.toLowerCase().includes(term) ||
-        (image.description && image.description.toLowerCase().includes(term)) ||
         image.type.toLowerCase().includes(term) ||
         image.version.toLowerCase().includes(term) ||
-        image.status.toLowerCase().includes(term) ||
-        getRegionName(image.region_id).toLowerCase().includes(term)
+        (image.status && image.status.toLowerCase().includes(term)) ||
+        image.region_name.toLowerCase().includes(term)
     )
   }, [images, searchTerm])
 
@@ -616,26 +618,28 @@ const ImagesPage = () => {
                             <Table.Cell className={styles.historyTableCell}>
                               <span className={styles.instanceNameText}>{image.name}</span>
                             </Table.Cell>
-                            <Table.Cell className={styles.historyTableCell}>{image.description || '-'}</Table.Cell>
+                            <Table.Cell className={styles.historyTableCell}>-</Table.Cell>
                             <Table.Cell className={styles.historyTableCell}>
                               <span className={`${styles.typeBadge} ${getTypeColor(image.is_public, image.type)}`}>
-                                {image.is_public ? 'Public' : 'Custom'}
+                                {image.type}
                               </span>
                             </Table.Cell>
                             <Table.Cell className={styles.historyTableCell}>{image.version}</Table.Cell>
                             <Table.Cell className={styles.historyTableCell}>
-                              {getRegionName(image.region_id)}
+                              {getRegionName(image.region_name)}
                             </Table.Cell>
                             <Table.Cell className={styles.historyTableCell}>
                               <Flex align="center" gap="1">
-                                <span className={`${styles.statusBadge} ${getStatusColor(image.status)}`}>
+                                <span
+                                  className={`${styles.statusBadge} ${getStatusColor(image.status || 'AVAILABLE')}`}
+                                >
                                   {image.status === 'CREATING' ? <span className={styles.statusSpinner}></span> : null}
-                                  {image.status}
+                                  {image.status || 'AVAILABLE'}
                                 </span>
                               </Flex>
                             </Table.Cell>
-                            <Table.Cell className={styles.historyTableCell}>{formatDate(image.created_at)}</Table.Cell>
-                            <Table.Cell className={styles.historyTableCell}>{formatSize(image.size)}</Table.Cell>
+                            <Table.Cell className={styles.historyTableCell}>{formatDate(image.createdAt)}</Table.Cell>
+                            <Table.Cell className={styles.historyTableCell}>{formatSize(image)}</Table.Cell>
                             <Table.Cell className={styles.historyTableCell}>
                               <div style={{ position: 'relative' }}>
                                 <FormSelect
