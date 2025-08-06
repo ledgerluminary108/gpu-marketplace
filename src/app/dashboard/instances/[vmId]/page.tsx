@@ -6,7 +6,10 @@ import { Flex, Button, Theme } from '@radix-ui/themes'
 import Link from 'next/link'
 import { useRouter, useParams, usePathname } from 'next/navigation'
 import { manageVM, deleteVM, getGpuAction } from '@/api/GpuProvider'
+import { createSnapshot } from '@/api/Snapshot'
 import DynamicSvgIcon from '@/components/icons/DynamicSvgIcon'
+import { FormInput } from '@/components/input/FormInput'
+import { FormTextArea } from '@/components/input/FormTextArea'
 import LoadingSpinner from '@/components/loading/LoadingSpinner'
 import { Snackbar } from '@/components/snackbar/SnackBar'
 import styles from './page.module.css'
@@ -29,6 +32,7 @@ const NetworkIcon = () => <DynamicSvgIcon height={16} className="rounded-none" i
 const FirewallIcon = () => <DynamicSvgIcon height={16} className="rounded-none" iconName="firewall-icon" />
 const OverviewIcon = () => <DynamicSvgIcon height={16} className="rounded-none" iconName="overview-icon" />
 const VolumeIcon = () => <DynamicSvgIcon height={16} className="rounded-none" iconName="disk" />
+const SnapshotIcon = () => <DynamicSvgIcon height={18} className="rounded-none" iconName="camera-icon" />
 
 // Define the flavor features interface
 interface FlavorFeatures {
@@ -75,6 +79,12 @@ const InstanceDetailsPage = () => {
   const [error, setError] = useState<string | null>(null)
   const [isProcessing, setIsProcessing] = useState<boolean>(false)
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState<boolean>(false)
+
+  // Add snapshot modal states
+  const [isSnapshotModalOpen, setIsSnapshotModalOpen] = useState<boolean>(false)
+  const [snapshotName, setSnapshotName] = useState<string>('')
+  const [snapshotDescription, setSnapshotDescription] = useState<string>('')
+  const [isCreatingSnapshot, setIsCreatingSnapshot] = useState<boolean>(false)
 
   // Determine active tab based on the current path
   const getActiveTab = () => {
@@ -326,6 +336,81 @@ const InstanceDetailsPage = () => {
     } finally {
       setIsProcessing(false)
       setIsDeleteModalOpen(false)
+    }
+  }
+
+  // Handle opening snapshot modal
+  const handleOpenSnapshotModal = () => {
+    if (!instance) return
+
+    // Set default snapshot name
+    setSnapshotName(`${instance.gpu_name}-snapshot-${new Date().toISOString().split('T')[0]}`)
+    setSnapshotDescription('')
+    setIsSnapshotModalOpen(true)
+  }
+
+  // Handle closing snapshot modal
+  const handleCloseSnapshotModal = () => {
+    setIsSnapshotModalOpen(false)
+    setSnapshotName('')
+    setSnapshotDescription('')
+    setIsCreatingSnapshot(false)
+  }
+
+  // Handle creating snapshot
+  const handleCreateSnapshot = async () => {
+    if (!instance || !snapshotName.trim()) {
+      Snackbar({ message: 'Please enter a snapshot name', type: 'error' })
+      return
+    }
+
+    try {
+      setIsCreatingSnapshot(true)
+
+      // Show pending message
+      Snackbar({
+        message: `Creating snapshot for ${instance.gpu_name}...`,
+        type: 'info'
+      })
+
+      // Call the snapshot API
+      const response = await createSnapshot({
+        vmId: instance.instance_id,
+        name: snapshotName.trim(),
+        description: snapshotDescription.trim()
+      })
+
+      if (response && response.message) {
+        // Show success message using the backend message
+        Snackbar({
+          message: response.message,
+          type: 'success'
+        })
+
+        // Close the modal
+        handleCloseSnapshotModal()
+
+        // Navigate to snapshots page
+        router.push('/dashboard/snapshots')
+      } else {
+        // Show error message
+        Snackbar({
+          message: `Failed to create snapshot for ${instance.gpu_name}`,
+          type: 'error'
+        })
+      }
+    } catch (error) {
+      console.error(`Error during snapshot creation:`, error)
+
+      // Show error message
+      const errorMessage =
+        error instanceof Error ? error.message : `Failed to create snapshot for ${instance.gpu_name}`
+      Snackbar({
+        message: errorMessage,
+        type: 'error'
+      })
+    } finally {
+      setIsCreatingSnapshot(false)
     }
   }
 
@@ -634,6 +719,22 @@ const InstanceDetailsPage = () => {
                     <HibernateIcon />
                     Hibernate
                   </Button>
+                  <Button
+                    className={`${styles.actionButton} ${styles.secondaryButton} ${
+                      instance.flavor_features?.no_snapshot ? styles.disabledButton : ''
+                    }`}
+                    onClick={handleOpenSnapshotModal}
+                    disabled={isProcessing || instance.flavor_features?.no_snapshot === true}
+                    title={
+                      instance.flavor_features?.no_snapshot ? 'Snapshots not supported for this instance' : ''
+                    }
+                    style={{
+                      cursor: instance.flavor_features?.no_snapshot ? 'default' : 'pointer'
+                    }}
+                  >
+                    <SnapshotIcon />
+                    Create Snapshot
+                  </Button>
                 </>
               ) : instance.status.toUpperCase() === 'HIBERNATED' ? (
                 <>
@@ -704,6 +805,59 @@ const InstanceDetailsPage = () => {
                 </Button>
                 <Button className={styles.deleteButton} onClick={handleDeleteInstance} disabled={isProcessing}>
                   {isProcessing ? 'Deleting...' : 'Delete'}
+                </Button>
+              </Flex>
+            </Theme>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+
+      {/* Create Snapshot Modal */}
+      <Dialog.Root open={isSnapshotModalOpen} onOpenChange={setIsSnapshotModalOpen}>
+        <Dialog.Portal>
+          <Dialog.Overlay className={styles.dialogOverlay} />
+          <Dialog.Content className={styles.dialogContent}>
+            <Theme>
+              <Dialog.Title className={styles.modalTitle}>Create Snapshot</Dialog.Title>
+              <Dialog.Description className={styles.modalDescription}>
+                Create a snapshot of {instance?.gpu_name}. This will capture the current state of your
+                instance.
+              </Dialog.Description>
+
+              <Flex direction="column" gap="4" mt="4">
+                <FormInput
+                  id="snapshot-name"
+                  type="text"
+                  label="Snapshot Name"
+                  placeholder="Enter snapshot name"
+                  value={snapshotName}
+                  onChange={(e) => setSnapshotName(e.target.value)}
+                  required
+                />
+
+                <FormTextArea
+                  id="snapshot-description"
+                  label="Description (Optional)"
+                  placeholder="Enter a description for this snapshot"
+                  value={snapshotDescription}
+                  onChange={(e) => setSnapshotDescription(e.target.value)}
+                />
+              </Flex>
+
+              <Flex justify="end" gap="3" mt="6">
+                <Button
+                  className={styles.cancelButton}
+                  onClick={handleCloseSnapshotModal}
+                  disabled={isCreatingSnapshot}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  className={styles.deployButton}
+                  onClick={handleCreateSnapshot}
+                  disabled={isCreatingSnapshot || !snapshotName.trim()}
+                >
+                  {isCreatingSnapshot ? 'Creating...' : 'Create Snapshot'}
                 </Button>
               </Flex>
             </Theme>
