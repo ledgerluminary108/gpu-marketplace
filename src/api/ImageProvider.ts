@@ -96,7 +96,7 @@ export const getImageAction = async (): Promise<ImageResponse> => {
  */
 export const getAllImages = async (): Promise<{ images: Image[]; status: string; message: string }> => {
   try {
-    const url = `${process.env.NEXT_PUBLIC_BACKEND_API_URL}/api/gpus/snapshot/image`
+    const url = `${process.env.NEXT_PUBLIC_BACKEND_API_URL}/gpus/snapshot/image`
 
     // Use a safer approach to get token from localStorage
     let token: string | null = null
