@@ -27,17 +27,13 @@ const WalletIcon = () => <DynamicSvgIcon height={18} className="rounded-none" ic
 const ChevronLeft = () => <DynamicSvgIcon height={18} className="rounded-none" iconName="chevron-left" />
 const ChevronRight = () => <DynamicSvgIcon height={18} className="rounded-none" iconName="chevron-right" />
 
-// Headers for the images table
+// Headers for the images table - only necessary fields
 const imagesTableHeaderItems = [
   'NAME',
-  'DESCRIPTION',
-  'TYPE',
-  'VERSION',
+  'SIZE',
   'REGION',
-  'VISIBILITY',
   'STATUS',
   'CREATED',
-  'SIZE',
   'ACTIONS'
 ]
 
@@ -46,6 +42,7 @@ const FIXED_TABLE_ROWS = 10
 
 // Region mapping
 const REGION_MAP: Record<string, string> = {
+  'NORWAY-1': 'Norway',
   'US-West': 'US-West',
   'US-East': 'US-East',
   'EU-West': 'EU-West',
@@ -243,26 +240,6 @@ const ImagesPage = () => {
     }
   }
 
-  // Get type badge color based on type
-  const getTypeColor = (type: string) => {
-    switch (type.toUpperCase()) {
-      case 'OS':
-        return styles.typeOS
-      case 'ML':
-        return styles.typeML
-      case 'CUSTOM':
-        return styles.typeCUSTOM
-      case 'CONTAINER':
-        return styles.typeCONTAINER
-      case 'RENDER':
-        return styles.typeRENDER
-      case 'GAMEDEV':
-        return styles.typeGAMEDEV
-      default:
-        return styles.typeDefault
-    }
-  }
-
   // Get action items for images
   const getActionItems = (image: Image): SelectItem[] => {
     const isProcessing = processingImages[image.id] === true
@@ -442,9 +419,6 @@ const ImagesPage = () => {
     return images.filter(
       (image) =>
         image.name.toLowerCase().includes(term) ||
-        (image.description && image.description.toLowerCase().includes(term)) ||
-        image.type.toLowerCase().includes(term) ||
-        image.version.toLowerCase().includes(term) ||
         image.region_name.toLowerCase().includes(term) ||
         image.status.toLowerCase().includes(term)
     )
@@ -648,21 +622,10 @@ const ImagesPage = () => {
                               <span className={styles.instanceNameText}>{image.name}</span>
                             </Table.Cell>
                             <Table.Cell className={styles.historyTableCell}>
-                              {image.description || '-'}
+                              {image.display_size || formatSize(image.size)}
                             </Table.Cell>
-                            <Table.Cell className={styles.historyTableCell}>
-                              <span className={`${styles.typeBadge} ${getTypeColor(image.type)}`}>
-                                {image.type}
-                              </span>
-                            </Table.Cell>
-                            <Table.Cell className={styles.historyTableCell}>{image.version}</Table.Cell>
                             <Table.Cell className={styles.historyTableCell}>
                               {getRegionName(image.region_name)}
-                            </Table.Cell>
-                            <Table.Cell className={styles.historyTableCell}>
-                              <span className={`${styles.publicBadge} ${image.is_public ? styles.publicTrue : styles.publicFalse}`}>
-                                {image.is_public ? 'Public' : 'Private'}
-                              </span>
                             </Table.Cell>
                             <Table.Cell className={styles.historyTableCell}>
                               <Flex align="center" gap="1">
@@ -677,7 +640,6 @@ const ImagesPage = () => {
                             <Table.Cell className={styles.historyTableCell}>
                               {formatDate(image.created_at)}
                             </Table.Cell>
-                            <Table.Cell className={styles.historyTableCell}>{formatSize(image.size)}</Table.Cell>
                             <Table.Cell className={styles.historyTableCell}>
                               <div style={{ position: 'relative' }}>
                                 <FormSelect
