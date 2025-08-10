@@ -90,8 +90,11 @@ export default function ImagesPage() {
         })
       }
 
+      // Only keep images of type "snapshot"
+      const snapshotsOnly = flattened.filter((img) => (img.type || '').toLowerCase() === 'snapshot')
+
       // Sort by created_at desc if available
-      const sorted = flattened.sort((a, b) => {
+      const sorted = snapshotsOnly.sort((a, b) => {
         const aTime = a.created_at ? new Date(a.created_at).getTime() : 0
         const bTime = b.created_at ? new Date(b.created_at).getTime() : 0
         return bTime - aTime
@@ -369,7 +372,7 @@ export default function ImagesPage() {
                 {/* Search and actions row */}
                 <Flex justify="between" align="center" width="100%">
                   <TextField.Root
-                    placeholder="Search images..."
+                    placeholder="Search snapshot images..."
                     className={styles.searchInput}
                     onChange={handleSearch}
                     value={searchTerm}
@@ -410,7 +413,9 @@ export default function ImagesPage() {
                   >
                     <CameraIcon />
                     <div className={styles.instanceTitle}>
-                      {searchTerm ? 'No images match your search' : 'You have not added any images yet.'}
+                      {searchTerm
+                        ? 'No snapshot images match your search'
+                        : 'You have not added any snapshot images yet.'}
                     </div>
                     <div className={styles.instanceContent}>
                       {searchTerm
