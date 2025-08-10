@@ -74,6 +74,13 @@ interface ImageResponse {
   status: string
 }
 
+// Create Image from Snapshot API response
+export interface CreateImageFromSnapshotApiResponse {
+  status: string // "success" | "error"
+  message?: string
+  image?: ApiImage
+}
+
 /**
  * Transforms the flat image list into region-grouped images
  */
@@ -126,7 +133,9 @@ function groupImagesByRegion(images: ApiImage[]): RegionImageGroup[] {
 }
 
 /**
- * Fetches image data from the new backend API and normalizes it
+ * Fetches image data from the new backend API and normalizes it.
+ * Note: This now returns only images of type "snapshot" (case-insensitive),
+ * as requested for the Images page.
  */
 export const getImageAction = async (): Promise<ImageResponse> => {
   try {
@@ -145,7 +154,11 @@ export const getImageAction = async (): Promise<ImageResponse> => {
     })
 
     const apiData = result.data
-    const grouped = groupImagesByRegion(apiData.images || [])
+
+    // Filter to only "snapshot" images (case-insensitive)
+    const onlySnapshots = (apiData.images || []).filter((img) => String(img.type || '').toLowerCase() === 'snapshot')
+
+    const grouped = groupImagesByRegion(onlySnapshots)
 
     return {
       data: {
@@ -165,6 +178,53 @@ export const getImageAction = async (): Promise<ImageResponse> => {
     } else {
       console.error('Unexpected error:', error)
       throw new Error('An unexpected error occurred')
+    }
+  }
+}
+
+/**
+ * Creates an image from a snapshot.
+ * POST /api/gpus/:snapshot_id/image
+ */
+export const createImageFromSnapshot = async (
+  snapshotId: string | number
+): Promise<CreateImageFromSnapshotApiResponse> => {
+  try {
+    const base = process.env.NEXT_PUBLIC_BACKEND_API_URL
+    if (!base) {
+      throw new Error('Backend URL is not configured. Please set NEXT_PUBLIC_BACKEND_API_URL.')
+    }
+
+    const url = `${base}/gpus/${encodeURIComponent(String(snapshotId))}/image`
+
+    // Optional token from localStorage if available
+    let token: string | null = null
+    if (typeof window !== 'undefined') {
+      token = localStorage.getItem('authToken')
+    }
+
+    const result: AxiosResponse<CreateImageFromSnapshotApiResponse> = await axios.post(
+      url,
+      {}, // no body required per provided endpoint signature
+      {
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        }
+      }
+    )
+
+    return result.data
+  } catch (error: unknown) {
+    if (axios.isAxiosError(error)) {
+      console.error('API Error:', error.response?.data || error.message)
+      throw new Error(error.response?.data?.message || error.message || 'Failed to create image')
+    } else if (error instanceof Error) {
+      console.error('Error:', error.message)
+      throw new Error(error.message || 'Failed to create image')
+    } else {
+      console.error('Unexpected error:', error)
+      throw new Error('Failed to create image')
     }
   }
 }
