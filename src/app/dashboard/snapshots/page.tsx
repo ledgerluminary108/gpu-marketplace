@@ -4,6 +4,7 @@ import type React from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Flex, Button, Table, TextField, Theme } from '@radix-ui/themes'
 import { useRouter } from 'next/navigation'
+import { createImageFromSnapshot } from '@/api/ImageProvider'
 import { getAllSnapshots, deleteSnapshot, type Snapshot } from '@/api/Snapshot'
 import { getUserData } from '@/api/User'
 import DynamicSvgIcon from '@/components/icons/DynamicSvgIcon'
@@ -340,7 +341,6 @@ const SnapshotsPage = () => {
     }
   }
 
-  // Handle create image from snapshot
   const handleCreateImage = async (snapshot: Snapshot) => {
     try {
       setProcessingSnapshots((prev) => ({ ...prev, [snapshot.id]: true }))
@@ -350,19 +350,20 @@ const SnapshotsPage = () => {
         type: 'info'
       })
 
-      // TODO: Implement create image API call
-      // const response = await createImageFromSnapshot(snapshot.id.toString())
+      const response = await createImageFromSnapshot(snapshot.id.toString())
 
-      // Simulate API call for now
-      await new Promise((resolve) => setTimeout(resolve, 2000))
+      if (response && response.status?.toLowerCase() === 'success') {
+        const createdName = response.image?.name || snapshot.name
+        Snackbar({
+          message: response.message || `Image "${createdName}" created successfully`,
+          type: 'success'
+        })
 
-      Snackbar({
-        message: `Image created from snapshot ${snapshot.name} successfully`,
-        type: 'success'
-      })
-
-      // Refresh snapshots list
-      fetchSnapshots(true)
+        // Navigate to Images page after success
+        router.push('/dashboard/images')
+      } else {
+        throw new Error(response?.message || 'Failed to create image from snapshot')
+      }
     } catch (error) {
       console.error('Error during image creation:', error)
       const errorMessage = error instanceof Error ? error.message : `Failed to create image from ${snapshot.name}`
