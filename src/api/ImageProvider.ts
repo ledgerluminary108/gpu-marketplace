@@ -1,6 +1,42 @@
-import axios, { AxiosResponse } from 'axios'
+import axios, { type AxiosResponse } from 'axios'
 
-// Define interfaces based on the actual API response structure
+// Incoming API payload types
+interface ProviderMetadata {
+  logo: string | null
+  green_status: 'GREEN' | 'NOT_GREEN' | string
+}
+
+interface ApiImage {
+  id: number
+  hyperstack_image_id: number
+  hyperstack_image_name: string
+  name: string
+  type: string
+  version: string
+  region_name: string
+  size_bytes: string | number
+  display_size: string
+  description: string | null | ''
+  is_public: boolean
+  labels: Array<{ id: number; label: string }>
+  hyperstack_snapshot_id: number | null
+  user_id: number | null
+  source: string
+  is_deleted: boolean
+  hs_created_at: string | null
+  last_synced_at: string | null
+  provider_metadata?: ProviderMetadata
+  createdAt?: string
+  updatedAt?: string
+  deletedAt?: string | null
+}
+
+interface FlatImageResponse {
+  status: string // "success" | "error"
+  images: ApiImage[]
+}
+
+// Outgoing, normalized types expected by the UI
 interface ImageLabel {
   key: string
   value: string
@@ -15,10 +51,10 @@ interface ImageDetails {
   size: number
   display_size: string
   description: string | null
-  snapshot: null
+  snapshot: number | null
   is_public: boolean
   created_at: string
-  labels: ImageLabel[] // Replace any[] with a specific type
+  labels: ImageLabel[]
 }
 
 interface RegionImageGroup {
@@ -29,38 +65,96 @@ interface RegionImageGroup {
   images: ImageDetails[]
 }
 
-// Updated to match the actual API response structure
 interface ImageResponse {
   data: {
     status: boolean | string
-    message: string
+    message?: string
     images: RegionImageGroup[]
   }
   status: string
 }
 
 /**
- * Fetches image data from the backend API
- *
- * @returns Promise containing image data organized by regions
+ * Transforms the flat image list into region-grouped images
+ */
+function groupImagesByRegion(images: ApiImage[]): RegionImageGroup[] {
+  const byRegion = new Map<string, ApiImage[]>()
+
+  for (const img of images) {
+    const key = img.region_name || 'UNKNOWN'
+    if (!byRegion.has(key)) byRegion.set(key, [])
+    byRegion.get(key)!.push(img)
+  }
+
+  const groups: RegionImageGroup[] = []
+  for (const [region, imgs] of byRegion.entries()) {
+    const firstMeta = imgs.find((i) => i.provider_metadata)?.provider_metadata
+    const green = (firstMeta?.green_status === 'GREEN' ? 'GREEN' : 'NOT_GREEN') as 'GREEN' | 'NOT_GREEN'
+    const logo = firstMeta?.logo ?? null
+
+    const normalized: ImageDetails[] = imgs.map((i) => ({
+      id: i.id,
+      name: i.name,
+      region_name: i.region_name,
+      type: i.type,
+      version: i.version,
+      // parse bytes; fallback to 0 if parse fails
+      size: typeof i.size_bytes === 'number' ? i.size_bytes : Number.parseInt(i.size_bytes || '0', 10) || 0,
+      display_size: i.display_size,
+      description: i.description === '' ? null : (i.description ?? null),
+      snapshot: i.hyperstack_snapshot_id ?? null,
+      is_public: !!i.is_public,
+      created_at: i.hs_created_at ?? '',
+      // Convert {id,label} to {key,value} to match previous interface
+      labels: Array.isArray(i.labels) ? i.labels.map((l) => ({ key: String(l.id), value: l.label })) : []
+    }))
+
+    groups.push({
+      region_name: region,
+      green_status: green,
+      // Group-level "type" is not used by the UI; keep a stable value
+      type: 'mixed',
+      logo,
+      images: normalized
+    })
+  }
+
+  // Sort regions to keep UI deterministic (optional)
+  groups.sort((a, b) => a.region_name.localeCompare(b.region_name))
+
+  return groups
+}
+
+/**
+ * Fetches image data from the new backend API and normalizes it
  */
 export const getImageAction = async (): Promise<ImageResponse> => {
   try {
-    const url = `${process.env.NEXT_PUBLIC_BACKEND_API_URL}/getimage`
+    const url = `${process.env.NEXT_PUBLIC_BACKEND_API_URL}/gpus/image`
 
-    // Use a safer approach to get token from localStorage
+    // Optional token from localStorage if available
     let token: string | null = null
     if (typeof window !== 'undefined') {
       token = localStorage.getItem('authToken')
     }
 
-    const result: AxiosResponse<ImageResponse> = await axios.get(url, {
+    const result: AxiosResponse<FlatImageResponse> = await axios.get(url, {
       headers: {
-        Authorization: token ? `Bearer ${token}` : ''
+        ...(token ? { Authorization: `Bearer ${token}` } : {})
       }
     })
 
-    return result.data
+    const apiData = result.data
+    const grouped = groupImagesByRegion(apiData.images || [])
+
+    return {
+      data: {
+        status: apiData.status === 'success',
+        message: apiData.status,
+        images: grouped
+      },
+      status: apiData.status
+    }
   } catch (error: unknown) {
     if (axios.isAxiosError(error)) {
       console.error('API Error:', error.response?.data || error.message)
