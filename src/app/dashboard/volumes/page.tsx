@@ -44,7 +44,7 @@ interface ImageDetails {
   size: number
   display_size: string
   description: string | null
-  snapshot: null
+  snapshot: number | null
   is_public: boolean
   created_at: string
   labels: unknown[]
@@ -491,10 +491,10 @@ export default function VolumesPage() {
   useEffect(() => {
     const style = document.createElement('style')
     style.innerHTML = `
-      [data-radix-popper-content-wrapper] {
-        z-index: 9999 !important;
-      }
-    `
+    [data-radix-popper-content-wrapper] {
+      z-index: 9999 !important;
+    }
+  `
     document.head.appendChild(style)
 
     return () => {
