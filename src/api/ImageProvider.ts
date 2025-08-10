@@ -1,4 +1,4 @@
-import axios, { type AxiosResponse } from 'axios'
+import axios, { type AxiosResponse, type AxiosError } from 'axios'
 
 // Incoming API payload types
 interface ProviderMetadata {
@@ -170,15 +170,19 @@ export const getImageAction = async (): Promise<ImageResponse> => {
     }
   } catch (error: unknown) {
     if (axios.isAxiosError(error)) {
-      console.error('API Error:', error.response?.data || error.message)
-      throw new Error(`API Error: ${error.response?.status || ''} ${error.message}`)
-    } else if (error instanceof Error) {
+      const e = error as AxiosError<FlatImageResponse>
+      const respData = e.response?.data
+      const statusCode = e.response?.status ?? ''
+      // Log safely without accessing unknown/any properties
+      console.error('API Error:', respData ?? e.message)
+      throw new Error(`API Error: ${statusCode} ${e.message}`)
+    }
+    if (error instanceof Error) {
       console.error('Error:', error.message)
       throw new Error(error.message || 'An unknown error occurred')
-    } else {
-      console.error('Unexpected error:', error)
-      throw new Error('An unexpected error occurred')
     }
+    console.error('Unexpected error:', error)
+    throw new Error('An unexpected error occurred')
   }
 }
 
@@ -217,14 +221,17 @@ export const createImageFromSnapshot = async (
     return result.data
   } catch (error: unknown) {
     if (axios.isAxiosError(error)) {
-      console.error('API Error:', error.response?.data || error.message)
-      throw new Error(error.response?.data?.message || error.message || 'Failed to create image')
-    } else if (error instanceof Error) {
+      const e = error as AxiosError<CreateImageFromSnapshotApiResponse>
+      const data = e.response?.data as Partial<CreateImageFromSnapshotApiResponse> | undefined
+      const msg = data?.message ?? e.message ?? 'Failed to create image'
+      console.error('API Error:', data ?? e.message)
+      throw new Error(msg)
+    }
+    if (error instanceof Error) {
       console.error('Error:', error.message)
       throw new Error(error.message || 'Failed to create image')
-    } else {
-      console.error('Unexpected error:', error)
-      throw new Error('Failed to create image')
     }
+    console.error('Unexpected error:', error)
+    throw new Error('Failed to create image')
   }
 }
