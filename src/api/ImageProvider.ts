@@ -155,10 +155,7 @@ export const getImageAction = async (): Promise<ImageResponse> => {
 
     const apiData = result.data
 
-    // Filter to only "snapshot" images (case-insensitive)
-    const onlySnapshots = (apiData.images || []).filter((img) => String(img.type || '').toLowerCase() === 'snapshot')
-
-    const grouped = groupImagesByRegion(onlySnapshots)
+    const grouped = groupImagesByRegion(apiData.images || [])
 
     return {
       data: {
