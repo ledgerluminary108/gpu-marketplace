@@ -1,14 +1,14 @@
-'use client'
-import { useState, useEffect, useMemo, useCallback } from 'react'
-import type React from 'react'
-import { Flex, Button, Table, TextField, Theme } from '@radix-ui/themes'
-import { useRouter } from 'next/navigation'
-import { getImageAction } from '@/api/ImageProvider'
-import DynamicSvgIcon from '@/components/icons/DynamicSvgIcon'
-import { FormSelect, type SelectItem } from '@/components/select/FormSelect'
-import { Snackbar } from '@/components/snackbar/SnackBar'
-import { useUser } from '@/context/UserContext'
-import styles from './page.module.css'
+"use client"
+import { useState, useEffect, useMemo, useCallback } from "react"
+import type React from "react"
+import { Flex, Button, Table, TextField, Theme } from "@radix-ui/themes"
+import { useRouter } from "next/navigation"
+import { getImageAction } from "@/api/ImageProvider"
+import DynamicSvgIcon from "@/components/icons/DynamicSvgIcon"
+import { FormSelect, type SelectItem } from "@/components/select/FormSelect"
+import { Snackbar } from "@/components/snackbar/SnackBar"
+import { useUser } from "@/context/UserContext"
+import styles from "./page.module.css"
 
 type ImageItem = {
   id: number
@@ -32,7 +32,7 @@ const ChevronLeft = () => <DynamicSvgIcon height={18} className="rounded-none" i
 const ChevronRight = () => <DynamicSvgIcon height={18} className="rounded-none" iconName="chevron-right" />
 
 // Table headers (kept consistent with snapshots layout)
-const imagesTableHeaderItems = ['NAME', 'DESCRIPTION', 'INSTANCE ID', 'REGION', 'STATUS', 'CREATED', 'SIZE', 'ACTIONS']
+const imagesTableHeaderItems = ["NAME", "DESCRIPTION", "INSTANCE ID", "REGION", "CREATED", "SIZE", "ACTIONS"]
 
 // Fixed rows like snapshots to keep height consistent
 const FIXED_TABLE_ROWS = 10
@@ -46,7 +46,7 @@ export default function ImagesPage() {
   const [isLoading, setIsLoading] = useState<boolean>(true)
   const [error, setError] = useState<string | null>(null)
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false)
-  const [searchTerm, setSearchTerm] = useState<string>('')
+  const [searchTerm, setSearchTerm] = useState<string>("")
   const [currentPage, setCurrentPage] = useState<number>(1)
   const itemsPerPage = 10
 
@@ -84,14 +84,14 @@ export default function ImagesPage() {
               display_size: img.display_size,
               description: img.description,
               is_public: img.is_public,
-              created_at: img.created_at
+              created_at: img.created_at,
             })
           })
         })
       }
 
       // Only keep images of type "snapshot"
-      const snapshotsOnly = flattened.filter((img) => (img.type || '').toLowerCase() === 'snapshot')
+      const snapshotsOnly = flattened.filter((img) => (img.type || "").toLowerCase() === "snapshot")
 
       // Sort by created_at desc if available
       const sorted = snapshotsOnly.sort((a, b) => {
@@ -104,14 +104,14 @@ export default function ImagesPage() {
       setCurrentPage(1)
 
       if (showRefreshIndicator) {
-        Snackbar({ message: 'Images refreshed successfully', type: 'success' })
+        Snackbar({ message: "Images refreshed successfully", type: "success" })
       }
     } catch (err) {
-      console.error('Error fetching images:', err)
-      const msg = err instanceof Error ? err.message : 'Failed to fetch images'
+      console.error("Error fetching images:", err)
+      const msg = err instanceof Error ? err.message : "Failed to fetch images"
       setError(msg)
       if (showRefreshIndicator) {
-        Snackbar({ message: msg, type: 'error' })
+        Snackbar({ message: msg, type: "error" })
       }
     } finally {
       setIsLoading(false)
@@ -134,48 +134,43 @@ export default function ImagesPage() {
 
   // Formatting helpers (same style as snapshots page)
   const formatDate = (dateString: string | null) => {
-    if (!dateString) return '-'
+    if (!dateString) return "-"
     try {
       const date = new Date(dateString)
-      if (isNaN(date.getTime())) return '-'
+      if (isNaN(date.getTime())) return "-"
       const year = date.getFullYear()
-      const month = String(date.getMonth() + 1).padStart(2, '0')
-      const day = String(date.getDate()).padStart(2, '0')
+      const month = String(date.getMonth() + 1).padStart(2, "0")
+      const day = String(date.getDate()).padStart(2, "0")
       return `${year}/${month}/${day}`
     } catch {
-      return '-'
+      return "-"
     }
   }
 
   const formatSize = (sizeBytes: number, displaySize?: string) => {
     if (displaySize && displaySize.trim().length > 0) return displaySize
-    if (!sizeBytes || sizeBytes <= 0) return '-'
+    if (!sizeBytes || sizeBytes <= 0) return "-"
     const sizeGB = sizeBytes / (1024 * 1024 * 1024)
     return `${sizeGB.toFixed(2)} GB`
-  }
-
-  // Map status styles using visibility as a "status"-like badge
-  const getStatusBadgeClass = (isPublic: boolean) => {
-    return isPublic ? styles.statusActive : styles.statusDefault
   }
 
   // Actions menu items
   const getActionItems = (image: ImageItem): SelectItem[] => {
     const isProcessing = processingImages[image.id] === true
-    const items: SelectItem[] = [{ label: 'Actions', name: 'placeholder', disabled: true }]
+    const items: SelectItem[] = [{ label: "Actions", name: "placeholder", disabled: true }]
 
     items.push({
-      label: 'Deploy Instance',
-      name: 'deploy',
-      disabled: isProcessing
+      label: "Deploy Instance",
+      name: "deploy",
+      disabled: isProcessing,
     })
 
-    items.push({ label: '', name: 'divider', disabled: true })
+    items.push({ label: "", name: "divider", disabled: true })
     items.push({
-      label: 'Delete',
-      name: 'delete',
-      className: 'selectItemDelete',
-      disabled: isProcessing
+      label: "Delete",
+      name: "delete",
+      className: "selectItemDelete",
+      disabled: isProcessing,
     })
 
     return items
@@ -183,15 +178,15 @@ export default function ImagesPage() {
 
   // Handle actions
   const handleImageAction = async (action: string, image: ImageItem) => {
-    if (action === 'placeholder') return
+    if (action === "placeholder") return
     // Reset selection back to placeholder after action selection
-    setActionSelections((prev) => ({ ...prev, [image.id]: 'placeholder' }))
+    setActionSelections((prev) => ({ ...prev, [image.id]: "placeholder" }))
 
     switch (action) {
-      case 'deploy':
+      case "deploy":
         await handleDeployImage(image)
         break
-      case 'delete':
+      case "delete":
         setImageToDelete(image)
         setIsDeleteModalOpen(true)
         break
@@ -203,16 +198,16 @@ export default function ImagesPage() {
   const handleDeployImage = async (image: ImageItem) => {
     try {
       setProcessingImages((prev) => ({ ...prev, [image.id]: true }))
-      Snackbar({ message: `Starting deployment from image ${image.name}...`, type: 'info' })
+      Snackbar({ message: `Starting deployment from image ${image.name}...`, type: "info" })
 
       // TODO: Implement actual "create instance from image" API call.
       await new Promise((r) => setTimeout(r, 2000))
 
-      Snackbar({ message: `Instance deployment initiated for ${image.name}`, type: 'success' })
+      Snackbar({ message: `Instance deployment initiated for ${image.name}`, type: "success" })
     } catch (error) {
-      console.error('Deploy error:', error)
+      console.error("Deploy error:", error)
       const msg = error instanceof Error ? error.message : `Failed to deploy from ${image.name}`
-      Snackbar({ message: msg, type: 'error' })
+      Snackbar({ message: msg, type: "error" })
     } finally {
       setProcessingImages((prev) => ({ ...prev, [image.id]: false }))
     }
@@ -223,18 +218,18 @@ export default function ImagesPage() {
 
     try {
       setProcessingImages((prev) => ({ ...prev, [imageToDelete.id]: true }))
-      Snackbar({ message: `Deleting image ${imageToDelete.name}...`, type: 'info' })
+      Snackbar({ message: `Deleting image ${imageToDelete.name}...`, type: "info" })
 
       // TODO: Implement delete image API when available.
       await new Promise((r) => setTimeout(r, 1200))
 
       // Optimistically remove from UI
       setImages((prev) => prev.filter((img) => img.id !== imageToDelete.id))
-      Snackbar({ message: `Deleted ${imageToDelete.name} successfully`, type: 'success' })
+      Snackbar({ message: `Deleted ${imageToDelete.name} successfully`, type: "success" })
     } catch (error) {
-      console.error('Delete error:', error)
+      console.error("Delete error:", error)
       const msg = error instanceof Error ? error.message : `Failed to delete ${imageToDelete.name}`
-      Snackbar({ message: msg, type: 'error' })
+      Snackbar({ message: msg, type: "error" })
     } finally {
       setProcessingImages((prev) => ({ ...prev, [imageToDelete.id]: false }))
       setIsDeleteModalOpen(false)
@@ -249,11 +244,11 @@ export default function ImagesPage() {
     return images.filter((img) => {
       return (
         img.name.toLowerCase().includes(term) ||
-        (img.description || '').toLowerCase().includes(term) ||
+        (img.description || "").toLowerCase().includes(term) ||
         img.region_name.toLowerCase().includes(term) ||
         img.type.toLowerCase().includes(term) ||
         img.version.toLowerCase().includes(term) ||
-        (img.is_public ? 'public' : 'private').includes(term)
+        (img.is_public ? "public" : "private").includes(term)
       )
     })
   }, [images, searchTerm])
@@ -279,7 +274,7 @@ export default function ImagesPage() {
       totalPages,
       currentPage: currentPageSafe,
       startIndex,
-      endIndex
+      endIndex,
     }
   }, [filteredImages, currentPage])
 
@@ -321,7 +316,7 @@ export default function ImagesPage() {
               return (
                 <button
                   key={pageNum}
-                  className={`${styles.paginationPageButton} ${currentPage === pageNum ? styles.paginationPageButtonActive : ''}`}
+                  className={`${styles.paginationPageButton} ${currentPage === pageNum ? styles.paginationPageButtonActive : ""}`}
                   onClick={() => handlePageChange(pageNum)}
                 >
                   {pageNum}
@@ -393,9 +388,9 @@ export default function ImagesPage() {
                     </div>
                     <Button className={styles.refreshButton} onClick={handleRefresh} disabled={isRefreshing}>
                       <RefreshIcon />
-                      {isRefreshing ? 'Refreshing...' : 'Refresh'}
+                      {isRefreshing ? "Refreshing..." : "Refresh"}
                     </Button>
-                    <Button className={styles.deployButton} onClick={() => router.push('/dashboard/instances')}>
+                    <Button className={styles.deployButton} onClick={() => router.push("/dashboard/instances")}>
                       View Instances
                     </Button>
                   </Flex>
@@ -414,16 +409,16 @@ export default function ImagesPage() {
                     <CameraIcon />
                     <div className={styles.instanceTitle}>
                       {searchTerm
-                        ? 'No snapshot images match your search'
-                        : 'You have not added any snapshot images yet.'}
+                        ? "No snapshot images match your search"
+                        : "You have not added any snapshot images yet."}
                     </div>
                     <div className={styles.instanceContent}>
                       {searchTerm
-                        ? 'Try adjusting your search terms or clear the search to see all images.'
-                        : 'Images can be used to deploy instances quickly with predefined setups.'}
+                        ? "Try adjusting your search terms or clear the search to see all images."
+                        : "Images can be used to deploy instances quickly with predefined setups."}
                     </div>
                     {!searchTerm && (
-                      <Button className={styles.deployButton} onClick={() => router.push('/dashboard/instances')}>
+                      <Button className={styles.deployButton} onClick={() => router.push("/dashboard/instances")}>
                         View Instances
                       </Button>
                     )}
@@ -453,28 +448,21 @@ export default function ImagesPage() {
                             <Table.Cell className={styles.historyTableCell}>
                               <span className={styles.instanceNameText}>{image.name}</span>
                             </Table.Cell>
-                            <Table.Cell className={styles.historyTableCell}>{image.description || '-'}</Table.Cell>
+                            <Table.Cell className={styles.historyTableCell}>{image.description || "-"}</Table.Cell>
                             {/* Keep column to match snapshots layout */}
                             <Table.Cell className={styles.historyTableCell}>-</Table.Cell>
-                            <Table.Cell className={styles.historyTableCell}>{image.region_name || '-'}</Table.Cell>
-                            <Table.Cell className={styles.historyTableCell}>
-                              <Flex align="center" gap="1">
-                                <span className={`${styles.statusBadge} ${getStatusBadgeClass(image.is_public)}`}>
-                                  {image.is_public ? 'PUBLIC' : 'PRIVATE'}
-                                </span>
-                              </Flex>
-                            </Table.Cell>
+                            <Table.Cell className={styles.historyTableCell}>{image.region_name || "-"}</Table.Cell>
                             <Table.Cell className={styles.historyTableCell}>{formatDate(image.created_at)}</Table.Cell>
                             <Table.Cell className={styles.historyTableCell}>
                               {formatSize(image.size, image.display_size)}
                             </Table.Cell>
                             <Table.Cell className={styles.historyTableCell}>
-                              <div style={{ position: 'relative' }}>
+                              <div style={{ position: "relative" }}>
                                 <FormSelect
                                   items={getActionItems(image)}
                                   onChange={(value: string) => handleImageAction(value, image)}
                                   className={styles.actionSelect}
-                                  value={actionSelections[image.id] || 'placeholder'}
+                                  value={actionSelections[image.id] || "placeholder"}
                                   disabled={processingImages[image.id]}
                                 />
                                 {processingImages[image.id] && (
@@ -510,7 +498,7 @@ export default function ImagesPage() {
 
       {/* Delete Confirmation Modal */}
       <Theme>
-        <div role="dialog" aria-modal="true" style={{ display: isDeleteModalOpen ? 'block' : 'none' }}>
+        <div role="dialog" aria-modal="true" style={{ display: isDeleteModalOpen ? "block" : "none" }}>
           {isDeleteModalOpen && (
             <>
               <div className={styles.dialogOverlay} onClick={() => setIsDeleteModalOpen(false)} />
