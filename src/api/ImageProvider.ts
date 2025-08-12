@@ -188,7 +188,8 @@ export const getImageAction = async (): Promise<ImageResponse> => {
  * POST /api/gpus/:snapshot_id/image
  */
 export const createImageFromSnapshot = async (
-  snapshotId: string | number
+  snapshotId: string | number,
+  name: string
 ): Promise<CreateImageFromSnapshotApiResponse> => {
   try {
     const base = process.env.NEXT_PUBLIC_BACKEND_API_URL
@@ -206,7 +207,7 @@ export const createImageFromSnapshot = async (
 
     const result: AxiosResponse<CreateImageFromSnapshotApiResponse> = await axios.post(
       url,
-      {}, // no body required per provided endpoint signature
+      { name },
       {
         headers: {
           'Content-Type': 'application/json',

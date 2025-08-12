@@ -8,6 +8,8 @@ import { createImageFromSnapshot } from '@/api/ImageProvider'
 import { getAllSnapshots, deleteSnapshot, type Snapshot } from '@/api/Snapshot'
 import { getUserData } from '@/api/User'
 import DynamicSvgIcon from '@/components/icons/DynamicSvgIcon'
+import { FormInput } from '@/components/input/FormInput'
+import { FormTextArea } from '@/components/input/FormTextArea'
 import { FormSelect, type SelectItem } from '@/components/select/FormSelect'
 import { Snackbar } from '@/components/snackbar/SnackBar'
 import { useUser } from '@/context/UserContext'
@@ -73,6 +75,11 @@ const SnapshotsPage = () => {
   // Modal states
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState<boolean>(false)
   const [snapshotToDelete, setSnapshotToDelete] = useState<Snapshot | null>(null)
+  const [isImageModalOpen, setIsImageModalOpen] = useState<boolean>(false)
+  const [snapshotToCreateImage, setSnapshotToCreateImage] = useState<Snapshot | null>(null)
+  const [imageName, setImageName] = useState<string>('')
+  const [imageDescription, setImageDescription] = useState<string>('')
+  const [isCreatingImage, setIsCreatingImage] = useState<boolean>(false)
 
   // Track FormSelect values
   const [actionSelections, setActionSelections] = useState<Record<number, string>>({})
@@ -298,7 +305,7 @@ const SnapshotsPage = () => {
         break
 
       case 'create-image':
-        handleCreateImage(snapshot)
+        handleOpenImageModal(snapshot)
         break
 
       default:
@@ -341,23 +348,48 @@ const SnapshotsPage = () => {
     }
   }
 
-  const handleCreateImage = async (snapshot: Snapshot) => {
+  const handleOpenImageModal = (snapshot: Snapshot) => {
+    setSnapshotToCreateImage(snapshot)
+    // Set default image name
+    setImageName(`${snapshot.name}-image-${new Date().toISOString().split('T')[0]}`)
+    setImageDescription('')
+    setIsImageModalOpen(true)
+  }
+
+  const handleCloseImageModal = () => {
+    setIsImageModalOpen(false)
+    setSnapshotToCreateImage(null)
+    setImageName('')
+    setImageDescription('')
+    setIsCreatingImage(false)
+  }
+
+  const handleCreateImage = async () => {
+    if (!snapshotToCreateImage || !imageName.trim()) {
+      Snackbar({ message: 'Please enter an image name', type: 'error' })
+      return
+    }
+
     try {
-      setProcessingSnapshots((prev) => ({ ...prev, [snapshot.id]: true }))
+      setIsCreatingImage(true)
+      setProcessingSnapshots((prev) => ({ ...prev, [snapshotToCreateImage.id]: true }))
 
       Snackbar({
-        message: `Creating image from snapshot ${snapshot.name}...`,
+        message: `Creating image "${imageName.trim()}" from snapshot ${snapshotToCreateImage.name}...`,
         type: 'info'
       })
 
-      const response = await createImageFromSnapshot(snapshot.id.toString())
+      const response = await createImageFromSnapshot(snapshotToCreateImage.id.toString(), imageName.trim())
 
       if (response && response.status?.toLowerCase() === 'success') {
-        const createdName = response.image?.name || snapshot.name
+        const createdName = response.image?.name || imageName.trim()
         Snackbar({
           message: response.message || `Image "${createdName}" created successfully`,
           type: 'success'
         })
+
+        // Close the modal
+        handleCloseImageModal()
 
         // Navigate to Images page after success
         router.push('/dashboard/images')
@@ -366,17 +398,18 @@ const SnapshotsPage = () => {
       }
     } catch (error) {
       console.error('Error during image creation:', error)
-      const errorMessage = error instanceof Error ? error.message : `Failed to create image from ${snapshot.name}`
+      const errorMessage =
+        error instanceof Error ? error.message : `Failed to create image from ${snapshotToCreateImage.name}`
       Snackbar({
         message: errorMessage,
         type: 'error'
       })
     } finally {
-      setProcessingSnapshots((prev) => ({ ...prev, [snapshot.id]: false }))
+      setIsCreatingImage(false)
+      setProcessingSnapshots((prev) => ({ ...prev, [snapshotToCreateImage.id]: false }))
     }
   }
 
-  // Handle confirm delete
   const handleConfirmDelete = async () => {
     if (!snapshotToDelete) return
 
@@ -390,14 +423,14 @@ const SnapshotsPage = () => {
 
       const response = await deleteSnapshot(snapshotToDelete.id.toString())
 
-      if (response && response.status === 'success') {
+      if (response && response.status?.toLowerCase() === 'success') {
         Snackbar({
-          message: response.message || `Deleted ${snapshotToDelete.name} successfully`,
+          message: response.message || `Snapshot ${snapshotToDelete.name} deleted successfully`,
           type: 'success'
         })
 
-        // Remove the snapshot from the list immediately
-        setSnapshots((prev) => prev.filter((s) => s.id !== snapshotToDelete.id))
+        // Refresh snapshots list
+        fetchSnapshots(true)
       } else {
         throw new Error(response?.message || 'Failed to delete snapshot')
       }
@@ -409,9 +442,9 @@ const SnapshotsPage = () => {
         type: 'error'
       })
     } finally {
-      setProcessingSnapshots((prev) => ({ ...prev, [snapshotToDelete.id]: false }))
       setIsDeleteModalOpen(false)
       setSnapshotToDelete(null)
+      setProcessingSnapshots((prev) => ({ ...prev, [snapshotToDelete.id]: false }))
     }
   }
 
@@ -709,6 +742,55 @@ const SnapshotsPage = () => {
                 </Button>
                 <Button className={styles.deleteButton} onClick={handleConfirmDelete}>
                   Delete Snapshot
+                </Button>
+              </Flex>
+            </Theme>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+
+      {/* Create Image Modal */}
+      <Dialog.Root open={isImageModalOpen} onOpenChange={setIsImageModalOpen}>
+        <Dialog.Portal>
+          <Dialog.Overlay className={styles.dialogOverlay} />
+          <Dialog.Content className={styles.dialogContent}>
+            <Theme>
+              <Dialog.Title className={styles.modalTitle}>Create Image</Dialog.Title>
+              <Dialog.Description className={styles.modalDescription}>
+                Create an image from snapshot &quot;{snapshotToCreateImage?.name}&quot;. This will create a reusable
+                image that can be used to launch new instances.
+              </Dialog.Description>
+
+              <Flex direction="column" gap="4" mt="4">
+                <FormInput
+                  id="image-name"
+                  type="text"
+                  label="Image Name"
+                  placeholder="Enter image name"
+                  value={imageName}
+                  onChange={(e) => setImageName(e.target.value)}
+                  required
+                />
+
+                <FormTextArea
+                  id="image-description"
+                  label="Description (Optional)"
+                  placeholder="Enter a description for this image"
+                  value={imageDescription}
+                  onChange={(e) => setImageDescription(e.target.value)}
+                />
+              </Flex>
+
+              <Flex justify="end" gap="3" mt="6">
+                <Button className={styles.cancelButton} onClick={handleCloseImageModal} disabled={isCreatingImage}>
+                  Cancel
+                </Button>
+                <Button
+                  className={styles.deployButton}
+                  onClick={handleCreateImage}
+                  disabled={isCreatingImage || !imageName.trim()}
+                >
+                  {isCreatingImage ? 'Creating...' : 'Create Image'}
                 </Button>
               </Flex>
             </Theme>
