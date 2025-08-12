@@ -3,7 +3,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react'
 import type React from 'react'
 import { Flex, Button, Table, TextField, Theme } from '@radix-ui/themes'
 import { useRouter } from 'next/navigation'
-import { getImageAction } from '@/api/ImageProvider'
+import { getImageAction, deleteImage } from '@/api/ImageProvider' // Added deleteImage import
 import DynamicSvgIcon from '@/components/icons/DynamicSvgIcon'
 import { FormSelect, type SelectItem } from '@/components/select/FormSelect'
 import { Snackbar } from '@/components/snackbar/SnackBar'
@@ -32,7 +32,7 @@ const ChevronLeft = () => <DynamicSvgIcon height={18} className="rounded-none" i
 const ChevronRight = () => <DynamicSvgIcon height={18} className="rounded-none" iconName="chevron-right" />
 
 // Table headers (kept consistent with snapshots layout)
-const imagesTableHeaderItems = ['NAME', 'DESCRIPTION', 'INSTANCE ID', 'REGION', 'STATUS', 'CREATED', 'SIZE', 'ACTIONS']
+const imagesTableHeaderItems = ['NAME', 'DESCRIPTION', 'INSTANCE ID', 'REGION', 'CREATED', 'SIZE', 'ACTIONS']
 
 // Fixed rows like snapshots to keep height consistent
 const FIXED_TABLE_ROWS = 10
@@ -154,11 +154,6 @@ export default function ImagesPage() {
     return `${sizeGB.toFixed(2)} GB`
   }
 
-  // Map status styles using visibility as a "status"-like badge
-  const getStatusBadgeClass = (isPublic: boolean) => {
-    return isPublic ? styles.statusActive : styles.statusDefault
-  }
-
   // Actions menu items
   const getActionItems = (image: ImageItem): SelectItem[] => {
     const isProcessing = processingImages[image.id] === true
@@ -225,12 +220,15 @@ export default function ImagesPage() {
       setProcessingImages((prev) => ({ ...prev, [imageToDelete.id]: true }))
       Snackbar({ message: `Deleting image ${imageToDelete.name}...`, type: 'info' })
 
-      // TODO: Implement delete image API when available.
-      await new Promise((r) => setTimeout(r, 1200))
+      const response = await deleteImage(imageToDelete.id)
 
-      // Optimistically remove from UI
-      setImages((prev) => prev.filter((img) => img.id !== imageToDelete.id))
-      Snackbar({ message: `Deleted ${imageToDelete.name} successfully`, type: 'success' })
+      if (response && response.status?.toLowerCase() === 'success') {
+        // Remove from UI on successful deletion
+        setImages((prev) => prev.filter((img) => img.id !== imageToDelete.id))
+        Snackbar({ message: response.message || `Deleted ${imageToDelete.name} successfully`, type: 'success' })
+      } else {
+        throw new Error(response?.message || 'Failed to delete image')
+      }
     } catch (error) {
       console.error('Delete error:', error)
       const msg = error instanceof Error ? error.message : `Failed to delete ${imageToDelete.name}`
@@ -457,13 +455,6 @@ export default function ImagesPage() {
                             {/* Keep column to match snapshots layout */}
                             <Table.Cell className={styles.historyTableCell}>-</Table.Cell>
                             <Table.Cell className={styles.historyTableCell}>{image.region_name || '-'}</Table.Cell>
-                            <Table.Cell className={styles.historyTableCell}>
-                              <Flex align="center" gap="1">
-                                <span className={`${styles.statusBadge} ${getStatusBadgeClass(image.is_public)}`}>
-                                  {image.is_public ? 'PUBLIC' : 'PRIVATE'}
-                                </span>
-                              </Flex>
-                            </Table.Cell>
                             <Table.Cell className={styles.historyTableCell}>{formatDate(image.created_at)}</Table.Cell>
                             <Table.Cell className={styles.historyTableCell}>
                               {formatSize(image.size, image.display_size)}
