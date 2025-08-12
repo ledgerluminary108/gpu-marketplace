@@ -233,3 +233,46 @@ export const createImageFromSnapshot = async (
     throw new Error('Failed to create image')
   }
 }
+
+/**
+ * Deletes an image by ID.
+ * DELETE /api/gpus/image/:image_id
+ */
+export const deleteImage = async (imageId: string | number): Promise<{ status: string; message: string }> => {
+  try {
+    const base = process.env.NEXT_PUBLIC_BACKEND_API_URL
+    if (!base) {
+      throw new Error('Backend URL is not configured. Please set NEXT_PUBLIC_BACKEND_API_URL.')
+    }
+
+    const url = `${base}/gpus/image/${encodeURIComponent(String(imageId))}`
+
+    // Optional token from localStorage if available
+    let token: string | null = null
+    if (typeof window !== 'undefined') {
+      token = localStorage.getItem('authToken')
+    }
+
+    const result: AxiosResponse<{ status: string; message: string }> = await axios.delete(url, {
+      headers: {
+        ...(token ? { Authorization: `Bearer ${token}` } : {})
+      }
+    })
+
+    return result.data
+  } catch (error: unknown) {
+    if (axios.isAxiosError(error)) {
+      const e = error as AxiosError<{ status: string; message: string }>
+      const data = e.response?.data
+      const msg = data?.message ?? e.message ?? 'Failed to delete image'
+      console.error('API Error:', data ?? e.message)
+      throw new Error(msg)
+    }
+    if (error instanceof Error) {
+      console.error('Error:', error.message)
+      throw new Error(error.message || 'Failed to delete image')
+    }
+    console.error('Unexpected error:', error)
+    throw new Error('Failed to delete image')
+  }
+}
