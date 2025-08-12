@@ -160,13 +160,6 @@ export default function ImagesPage() {
     const items: SelectItem[] = [{ label: 'Actions', name: 'placeholder', disabled: true }]
 
     items.push({
-      label: 'Deploy Instance',
-      name: 'deploy',
-      disabled: isProcessing
-    })
-
-    items.push({ label: '', name: 'divider', disabled: true })
-    items.push({
       label: 'Delete',
       name: 'delete',
       className: 'selectItemDelete',
@@ -183,33 +176,12 @@ export default function ImagesPage() {
     setActionSelections((prev) => ({ ...prev, [image.id]: 'placeholder' }))
 
     switch (action) {
-      case 'deploy':
-        await handleDeployImage(image)
-        break
       case 'delete':
         setImageToDelete(image)
         setIsDeleteModalOpen(true)
         break
       default:
         break
-    }
-  }
-
-  const handleDeployImage = async (image: ImageItem) => {
-    try {
-      setProcessingImages((prev) => ({ ...prev, [image.id]: true }))
-      Snackbar({ message: `Starting deployment from image ${image.name}...`, type: 'info' })
-
-      // TODO: Implement actual "create instance from image" API call.
-      await new Promise((r) => setTimeout(r, 2000))
-
-      Snackbar({ message: `Instance deployment initiated for ${image.name}`, type: 'success' })
-    } catch (error) {
-      console.error('Deploy error:', error)
-      const msg = error instanceof Error ? error.message : `Failed to deploy from ${image.name}`
-      Snackbar({ message: msg, type: 'error' })
-    } finally {
-      setProcessingImages((prev) => ({ ...prev, [image.id]: false }))
     }
   }
 
