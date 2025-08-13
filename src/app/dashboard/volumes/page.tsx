@@ -920,23 +920,6 @@ export default function VolumesPage() {
                         <td className={styles.volumeTableCell}>{formatDate(volume.createdAt)}</td>
                         <td className={styles.volumeTableCell}>
                           <div className={styles.actionsContainer}>
-                            <button className={styles.actionButton} title="Edit">
-                              <DynamicSvgIcon iconName="edit-icon" width={14} height={14} />
-                            </button>
-                            <button
-                              className={styles.actionButton}
-                              title={volume.status === 'attached' || volume.status === 'in-use' ? 'Detach' : 'Attach'}
-                            >
-                              <DynamicSvgIcon
-                                iconName={
-                                  volume.status === 'attached' || volume.status === 'in-use'
-                                    ? 'detach-icon'
-                                    : 'attach-icon'
-                                }
-                                width={14}
-                                height={14}
-                              />
-                            </button>
                             <button
                               className={styles.actionButtonDelete}
                               title="Delete"
