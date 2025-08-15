@@ -55,15 +55,17 @@ interface FlavorFeatures {
 // First, let's define a proper interface for the deployVM parameters
 interface DeployVMParams {
   name: string
-  image_name: string
-  create_bootable_volume?: boolean
+  image_id?: number
+  volume_id?: number
   flavor_name: string
   key_name: string
   region: string
   assign_floating_ip: boolean
-  enable_port_randomization: boolean
+  ssh_allow: boolean
   count?: number
   flavor_features?: FlavorFeatures
+  labels?: string[]
+  user_data?: string
 }
 
 // Define a proper interface for the response
