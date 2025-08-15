@@ -185,10 +185,11 @@ const CreateCluster = () => {
   const [selectedImageType, setSelectedImageType] = useState<string>('all')
   const [selectedSshKey, setSelectedSshKey] = useState<string | null>(null)
   const [selectedFlavors, setSelectedFlavors] = useState<Record<string, string>>({})
-  const [enableSshAccess, setEnableSshAccess] = useState(false)
-  const [assignPublicIp, setAssignPublicIp] = useState(false)
+  const [enableSshAccess, setEnableSshAccess] = useState(true)
+  const [assignPublicIp, setAssignPublicIp] = useState(true)
   // Add a new state variable for the cluster name after the other selection state variables
   const [clusterName, setClusterName] = useState<string>(generateRandomName())
+  const [instanceCount, setInstanceCount] = useState(1)
   // Data state
   const [gpuCards, setGpuCards] = useState<GpuCard[]>([])
   const [isLoading, setIsLoading] = useState(true)
@@ -567,31 +568,14 @@ const CreateCluster = () => {
   }, [])
 
   // Update the handleSshAccessToggle function to enforce the dependency
-  const handleSshAccessToggle = useCallback(
-    (checked: boolean) => {
-      // If turning off SSH access (which means enable_port_randomization would be false)
-      // and public IP is not assigned, we need to force public IP to be assigned
-      if (!checked && !assignPublicIp) {
-        setAssignPublicIp(true)
-      }
-      setEnableSshAccess(checked)
-    },
-    [assignPublicIp]
-  )
+  const handleSshAccessToggle = useCallback((checked: boolean) => {
+    setEnableSshAccess(checked)
+  }, [])
 
   // Update the handlePublicIpToggle function to enforce the dependency
-  const handlePublicIpToggle = useCallback(
-    (checked: boolean) => {
-      // If turning off public IP (assign_floating_ip would be false)
-      // and SSH access is disabled (enable_port_randomization is false),
-      // we need to force SSH access to be enabled
-      if (!checked && !enableSshAccess) {
-        setEnableSshAccess(true)
-      }
-      setAssignPublicIp(checked)
-    },
-    [enableSshAccess]
-  )
+  const handlePublicIpToggle = useCallback((checked: boolean) => {
+    setAssignPublicIp(checked)
+  }, [])
 
   // Add a handler for the cluster name input
   const handleClusterNameChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -649,23 +633,23 @@ const CreateCluster = () => {
         throw new Error('Missing required deployment information')
       }
 
-      // Prepare deployment parameters
       const deployParams = {
         name: clusterName.trim(),
-        image_name: selectedImageDetails.name,
+        image_id: selectedImageDetails.id, // Using image_id as expected by backend
         flavor_name: selectedFlavor.name,
         key_name: selectedKeyPair.ssh_key_name,
         region: gpuCard.region_name,
         assign_floating_ip: assignPublicIp,
-        enable_port_randomization: enableSshAccess,
-        count: 1,
-        // Include flavor features if available
+        ssh_allow: enableSshAccess, // Using ssh_allow as expected by backend
+        count: instanceCount,
         flavor_features: selectedFlavor.features || {
           network_optimised: false,
           no_hibernation: false,
           no_snapshot: false,
           local_storage_only: false
-        }
+        },
+        labels: [], // Added labels array as expected by backend
+        user_data: '' // Added user_data string as expected by backend
       }
 
       // Call the deployVM function
@@ -698,7 +682,8 @@ const CreateCluster = () => {
     sshKeys,
     clusterName,
     selectedFlavors,
-    selectedRegion
+    selectedRegion,
+    instanceCount
   ])
 
   const toggleGpuSelection = useCallback(
@@ -796,8 +781,8 @@ const CreateCluster = () => {
     setSelectedImage(null)
     setSelectedFlavors({})
     setSelectedImageType('all')
-    setEnableSshAccess(false)
-    setAssignPublicIp(false)
+    setEnableSshAccess(true)
+    setAssignPublicIp(true)
     setClusterName(generateRandomName())
     // Don't reset SSH key as it's likely the user wants to keep using the same key
     setModalOpen(false)
@@ -1000,12 +985,11 @@ const CreateCluster = () => {
   }, [selectedGpuRegion, selectedSshKey, sshKeys])
 
   // Add a useEffect to ensure the dependency is maintained when component mounts
-  useEffect(() => {
-    // If public IP is not assigned and SSH access is disabled, enable SSH access
-    if (!assignPublicIp && !enableSshAccess) {
-      setEnableSshAccess(true)
-    }
-  }, [assignPublicIp, enableSshAccess])
+  // useEffect(() => {
+  //   if (!assignPublicIp && !enableSshAccess) {
+  //     setEnableSshAccess(true)
+  //   }
+  // }, [assignPublicIp, enableSshAccess])
 
   return (
     <Flex className={styles.bg} direction="column">
@@ -1274,9 +1258,6 @@ const CreateCluster = () => {
             <div className={styles.networkOption}>
               <div className={styles.networkOptionDescription}>
                 Enable SSH access to your VM by allowing incoming traffic on port 22.
-                {!assignPublicIp && (
-                  <div className={styles.dependencyNote}>Required when no public IP is assigned.</div>
-                )}
                 <a href="#" className={styles.learnMoreLink}>
                   Learn more
                 </a>
@@ -1290,7 +1271,6 @@ const CreateCluster = () => {
                   className={styles.switchRoot}
                   checked={enableSshAccess}
                   onCheckedChange={handleSshAccessToggle}
-                  disabled={!assignPublicIp} // Disable the switch if no public IP is assigned
                 >
                   <Switch.Thumb className={styles.switchThumb} />
                 </Switch.Root>
@@ -1322,6 +1302,25 @@ const CreateCluster = () => {
               </Flex>
             </div>
 
+            <div className={styles.summaryTitle}>Instance Count</div>
+            <div className={styles.networkOption}>
+              <div className={styles.networkOptionDescription}>
+                Number of VM instances to deploy with the same configuration.
+              </div>
+              <Flex align="center" gap="2">
+                <TextField.Root
+                  type="number"
+                  min="1"
+                  max="10"
+                  value={instanceCount.toString()}
+                  onChange={(e) => setInstanceCount(Math.max(1, Math.min(10, Number.parseInt(e.target.value) || 1)))}
+                  className={styles.countInput}
+                  style={{ width: '80px' }}
+                />
+                <span className={styles.switchLabel}>instances</span>
+              </Flex>
+            </div>
+
             {selectedGpu && (
               <Flex justify="between" align="center" className={styles.instanceArea} p="4">
                 <Flex gap="2">
@@ -1329,10 +1328,17 @@ const CreateCluster = () => {
                   <div className={styles.priceTitle}>Total Price</div>
                 </Flex>
                 <Flex direction="column">
-                  <div className={styles.priceTitle}>${totalPrice.toFixed(2)}/hr</div>
-                  <div className={styles.contentText}>${calculateDailyPrice(totalPrice).toFixed(2)} per day</div>
+                  <div className={styles.priceTitle}>${(totalPrice * instanceCount).toFixed(2)}/hr</div>
+                  <div className={styles.contentText}>
+                    ${(calculateDailyPrice(totalPrice) * instanceCount).toFixed(2)} per day
+                  </div>
                   {assignPublicIp && (
-                    <div className={styles.priceBreakdown}>Includes ${PUBLIC_IP_HOURLY_RATE}/hr for public IP</div>
+                    <div className={styles.priceBreakdown}>
+                      Includes ${(PUBLIC_IP_HOURLY_RATE * instanceCount).toFixed(2)}/hr for public IP
+                    </div>
+                  )}
+                  {instanceCount > 1 && (
+                    <div className={styles.priceBreakdown}>Price shown for {instanceCount} instances</div>
                   )}
                 </Flex>
               </Flex>
