@@ -24,6 +24,7 @@ const InboundIcon = () => <DynamicSvgIcon height={16} className="rounded-none" i
 const OutboundIcon = () => <DynamicSvgIcon height={16} className="rounded-none" iconName="upload-icon" />
 const ActivityIcon = () => <DynamicSvgIcon height={16} className="rounded-none" iconName="activity-icon" />
 const ServerIcon = () => <DynamicSvgIcon height={16} className="rounded-none" iconName="server-icon" />
+const VolumeIcon = () => <DynamicSvgIcon height={16} className="rounded-none" iconName="disk" />
 
 // Define the flavor features interface
 interface FlavorFeatures {
@@ -471,6 +472,9 @@ const FirewallPage = () => {
           </Link>
           <Link href={`/dashboard/instances/${vmId}/firewall`} className={`${styles.tabItem} ${styles.activeTab}`}>
             <FirewallIcon /> Firewall
+          </Link>
+          <Link href={`/dashboard/instances/${vmId}/volumes`} className={styles.tabItem}>
+            <VolumeIcon /> Volumes
           </Link>
         </div>
       </div>
