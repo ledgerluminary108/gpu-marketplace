@@ -171,7 +171,7 @@ const CreateCluster = () => {
 
   // Use the user context to get balance
   const { user, isLoading: userLoading } = useUser()
-  const balance = user?.balance || 0
+  const balance = Number(user?.balance) || 0
 
   // UI state
   const [modalOpen, setModalOpen] = useState(false)

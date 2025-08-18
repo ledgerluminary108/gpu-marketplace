@@ -96,7 +96,7 @@ const Instances = () => {
 
   // Use the user context instead of balance context
   const { user, isLoading: userLoading } = useUser()
-  const balance = user?.balance || 0
+  const balance = Number(user?.balance) || 0
 
   // Add state for delete confirmation modal
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState<boolean>(false)
