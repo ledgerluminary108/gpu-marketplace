@@ -403,8 +403,7 @@ const InstanceDetailsPage = () => {
       console.error(`Error during snapshot creation:`, error)
 
       // Show error message
-      const errorMessage =
-        error instanceof Error ? error.message : `Failed to create snapshot for ${instance.gpu_name}`
+      const errorMessage = error instanceof Error ? error.message : `Failed to create snapshot for ${instance.gpu_name}`
       Snackbar({
         message: errorMessage,
         type: 'error'
@@ -431,15 +430,56 @@ const InstanceDetailsPage = () => {
 
   // Copy text to clipboard
   const copyToClipboard = (text: string, label: string) => {
-    navigator.clipboard.writeText(text).then(
-      () => {
+    // Check if navigator and clipboard API are available
+    if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
+      // Modern browsers with Clipboard API
+      navigator.clipboard.writeText(text).then(
+        () => {
+          Snackbar({ message: `${label} copied to clipboard`, type: 'success' })
+        },
+        (err) => {
+          console.error('Could not copy text: ', err)
+          fallbackCopyTextToClipboard(text, label)
+        }
+      )
+    } else {
+      // Fallback for browsers without Clipboard API
+      fallbackCopyTextToClipboard(text, label)
+    }
+  }
+
+  // Fallback method using document.execCommand
+  const fallbackCopyTextToClipboard = (text: string, label: string) => {
+    try {
+      // Create a temporary textarea element
+      const textArea = document.createElement('textarea')
+      textArea.value = text
+
+      // Make the textarea out of viewport
+      textArea.style.position = 'fixed'
+      textArea.style.left = '-999999px'
+      textArea.style.top = '-999999px'
+      document.body.appendChild(textArea)
+
+      // Select and copy
+      textArea.focus()
+      textArea.select()
+
+      const successful = document.execCommand('copy')
+      document.body.removeChild(textArea)
+
+      if (successful) {
         Snackbar({ message: `${label} copied to clipboard`, type: 'success' })
-      },
-      (err) => {
-        console.error('Could not copy text: ', err)
-        Snackbar({ message: 'Failed to copy to clipboard', type: 'error' })
+      } else {
+        Snackbar({ message: 'Failed to copy to clipboard. Please copy manually.', type: 'error' })
       }
-    )
+    } catch (err) {
+      console.error('Fallback: Could not copy text: ', err)
+      Snackbar({
+        message: "Your browser doesn't support automatic copying. Please copy manually.",
+        type: 'error'
+      })
+    }
   }
 
   // Set up socket connection for real-time updates
@@ -725,9 +765,7 @@ const InstanceDetailsPage = () => {
                     }`}
                     onClick={handleOpenSnapshotModal}
                     disabled={isProcessing || instance.flavor_features?.no_snapshot === true}
-                    title={
-                      instance.flavor_features?.no_snapshot ? 'Snapshots not supported for this instance' : ''
-                    }
+                    title={instance.flavor_features?.no_snapshot ? 'Snapshots not supported for this instance' : ''}
                     style={{
                       cursor: instance.flavor_features?.no_snapshot ? 'default' : 'pointer'
                     }}
@@ -820,8 +858,7 @@ const InstanceDetailsPage = () => {
             <Theme>
               <Dialog.Title className={styles.modalTitle}>Create Snapshot</Dialog.Title>
               <Dialog.Description className={styles.modalDescription}>
-                Create a snapshot of {instance?.gpu_name}. This will capture the current state of your
-                instance.
+                Create a snapshot of {instance?.gpu_name}. This will capture the current state of your instance.
               </Dialog.Description>
 
               <Flex direction="column" gap="4" mt="4">
