@@ -40,7 +40,7 @@ const FIXED_TABLE_ROWS = 10
 export default function ImagesPage() {
   const router = useRouter()
   const { user, isLoading: userLoading } = useUser()
-  const balance = user?.balance || 0
+  const balance = Number(user?.balance) || 0
 
   const [images, setImages] = useState<ImageItem[]>([])
   const [isLoading, setIsLoading] = useState<boolean>(true)

@@ -70,7 +70,7 @@ const SnapshotsPage = () => {
 
   // Use the user context
   const { user, isLoading: userLoading } = useUser()
-  const balance = user?.balance || 0
+  const balance = Number(user?.balance) || 0
 
   // Modal states
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState<boolean>(false)

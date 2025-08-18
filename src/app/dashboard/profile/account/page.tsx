@@ -25,6 +25,7 @@ const WarningIcon = () => <DynamicSvgIcon height={18} className="rounded-none" i
 const AccountPage = () => {
   const router = useRouter()
   const { user, isLoading, refreshUserData, logout } = useUser()
+  const balance = Number(user?.balance) || 0
 
   // Password states
   const [passwordData, setPasswordData] = useState({
@@ -197,7 +198,7 @@ const AccountPage = () => {
                       </div>
                       <h2 className={styles.cardTitle}>Account Balance</h2>
                     </div>
-                    <p className={styles.cardValue}>${user?.balance?.toFixed(2) || '0.00'}</p>
+                    <p className={styles.cardValue}>${balance.toFixed(2) || '0.00'}</p>
                     <p className={styles.cardNote}>Your current account balance</p>
                     <Flex justify="end" mt="3">
                       <Link href="/dashboard/billing" className={styles.addFundsButton}>
