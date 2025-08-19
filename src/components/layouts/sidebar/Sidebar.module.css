@@ -1,203 +1,268 @@
-.walletConnect {
-  width: 100%;
-  margin-bottom: 16px;
+.sidebar {
+  width: 18rem;
+  background-color: var(--bg);
+  border-right: 1px solid #1a1a1a;
+  height: 100vh;
+  overflow: auto;
+  & a {
+    color: var(--text);
+  }
 }
 
-/* Enhanced connect button with better visual hierarchy */
-.connectButton {
+.menu {
+  padding: 8px;
+  border-radius: 4px;
+  font-size: 14px;
   width: 100%;
-  padding: 16px;
-  border-radius: 12px;
-  border: 2px solid var(--border);
-  background: linear-gradient(135deg, var(--soft) 0%, var(--bgSoft) 100%);
+  transition: all 0.2s ease;
+
+  &:hover {
+    background-color: var(--bgSoft);
+  }
+
+  &.current {
+    background-color: var(--bgSoft);
+    border: 1px solid var(--border);
+  }
+
+  &.child {
+    display: block;
+    margin-left: 16px;
+  }
+}
+
+.walletButton {
+  padding: 8px;
+  border-radius: 4px;
+  font-size: 14px;
+  color: var(--text);
+  background-color: var(--soft);
+  cursor: pointer;
+  width: 100%;
+  align-items: center;
+  text-align: center;
+  &:hover {
+    background-color: var(--border);
+  }
+}
+
+.trigger[data-state='open'] {
+  & svg {
+    transform: rotate(180deg);
+  }
+}
+
+.content {
+  overflow: hidden;
+}
+.content[data-state='open'] {
+  animation: slideDown 300ms cubic-bezier(0.87, 0, 0.13, 1);
+}
+.content[data-state='closed'] {
+  animation: slideUp 300ms cubic-bezier(0.87, 0, 0.13, 1);
+}
+@keyframes slideDown {
+  from {
+    height: 0;
+  }
+  to {
+    height: var(--radix-accordion-content-height);
+  }
+}
+@keyframes slideUp {
+  from {
+    height: var(--radix-accordion-content-height);
+  }
+  to {
+    height: 0;
+  }
+}
+
+@media screen and (max-width: 768px) {
+  .sidebar {
+    display: none;
+  }
+
+  .miniSidebar {
+    display: none;
+  }
+}
+
+.imageButton {
+  cursor: pointer;
+  border-radius: 50%;
+  /* width: 24px; */
+  /* height: 24px; */
+}
+
+.linkButton {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.miniLinkButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.textButton {
+  color: rgb(71 85 105) !important;
+  font-size: 10px;
+  margin-top: 20px;
+}
+
+/* Update the user link group to better display email */
+.userLinkGroup {
   color: var(--text);
   cursor: pointer;
+  align-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 8px;
+  border-radius: 4px;
   font-size: 14px;
-  transition: all 0.3s ease;
-  position: relative;
+  background-color: var(--soft);
   overflow: hidden;
 }
 
-.connectButton:hover:not(:disabled) {
-  background: linear-gradient(135deg, var(--bgSoft) 0%, var(--button) 20%);
-  border-color: var(--button);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-}
-
-.connectButton:disabled {
-  opacity: 0.7;
-  cursor: not-allowed;
-  transform: none;
-}
-
-.connectIconContainer {
-  padding: 8px;
-  border-radius: 8px;
-  background-color: var(--button);
-  color: white;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.connectText {
-  text-align: left;
-  flex: 1;
-}
-
-.connectLabel {
-  font-weight: 600;
-  font-size: 14px;
+.userLinkButton {
   color: var(--text);
-  margin-bottom: 2px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 150px;
 }
 
-.connectSubtext {
-  font-size: 12px;
-  color: var(--textSoftDark);
+.popoverContent {
+  background-color: var(--soft);
+  color: var(--text);
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  border: 1px solid black;
+  padding: 5px;
+  width: 16rem;
+  z-index: 1000;
+  margin-bottom: 10px;
 }
 
-/* Redesigned connected wallet display with better information hierarchy */
-.walletConnected {
-  width: 100%;
-  margin-bottom: 16px;
-  padding: 16px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, var(--soft) 0%, var(--bgSoft) 100%);
-  border: 2px solid var(--button);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+.popoverInner {
+  padding: 8px;
 }
 
-.walletHeader {
+.popoverTitle {
+  color: rgb(113 113 113);
+  font-size: 14px;
+  margin-top: 5px;
+  margin-bottom: 10px;
+}
+
+.popoverMenu {
+  list-style-type: none;
+  padding: 0;
+  margin: 0;
+}
+
+.popoverMenu li {
+  padding: 8px;
+  color: rgb(50 50 50);
+  cursor: pointer;
+  border-radius: 8px;
+  margin-bottom: 8px;
+}
+
+.popoverMenu li:hover {
+  background-color: rgb(50 50 50);
+}
+
+.popoverContent[data-state='open'] {
+  transition: opacity 0.2s ease-in-out;
+}
+
+/* Profile button styles */
+.profileButton {
+  border-bottom: 1px solid var(--bgSoft);
+}
+
+.profileLink {
+  display: block;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.logoutButton {
+  margin-top: 4px;
+}
+
+.createClusterButton {
+  background-color: var(--bgSoft);
+  color: var(--bg);
+  border: 2px solid var(--border);
+}
+
+.createClusterButton:hover {
+  background-color: var(--bgSoft);
+}
+
+.createClusterButtonDefault {
+  border-bottom: 2px solid var(--border);
+}
+
+.createClusterButtonDefault:hover {
+  background-color: var(--bgSoft);
+}
+
+.logoText {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 12px;
+  gap: 10px;
+  color: var(--text);
 }
 
-.walletIconContainer {
-  padding: 6px;
-  border-radius: 6px;
+.sidebarText {
+  color: var(--textSoftDark);
+  font-size: 12px;
+  margin-left: 10px;
+}
+
+.logoutIconButton {
+  cursor: pointer;
+}
+
+/* Add styles for the avatar */
+.avatarInitial {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
   background-color: var(--button);
-  color: white;
+  color: var(--soft);
   display: flex;
   align-items: center;
   justify-content: center;
+  font-size: 16px;
+  font-weight: bold;
 }
 
-.walletStatus {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.statusIndicator {
-  width: 8px;
-  height: 8px;
+.avatarPlaceholder {
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
-  background-color: #10b981;
-  animation: pulse 2s infinite;
+  background-color: var(--bgSoft);
+  animation: pulse 1.5s infinite ease-in-out;
 }
 
 @keyframes pulse {
-  0%,
-  100% {
-    opacity: 1;
+  0% {
+    opacity: 0.6;
   }
   50% {
-    opacity: 0.5;
+    opacity: 1;
   }
-}
-
-.statusText {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text);
-}
-
-.disconnectButton {
-  background: none;
-  border: none;
-  color: var(--textSoftDark);
-  cursor: pointer;
-  font-size: 18px;
-  padding: 6px;
-  border-radius: 6px;
-  transition: all 0.2s ease;
-  width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.disconnectButton:hover {
-  background-color: rgba(239, 68, 68, 0.1);
-  color: #ef4444;
-}
-
-.walletAddressContainer {
-  background-color: var(--bgSoft);
-  border-radius: 8px;
-  padding: 12px;
-  border: 1px solid var(--border);
-}
-
-.addressLabel {
-  font-size: 11px;
-  color: var(--textSoftDark);
-  margin-bottom: 6px;
-  text-transform: uppercase;
-  font-weight: 600;
-  letter-spacing: 0.5px;
-}
-
-.addressRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.walletAddress {
-  font-size: 13px;
-  color: var(--text);
-  font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace;
-  font-weight: 500;
-  flex: 1;
-  min-width: 0;
-}
-
-.copyButton {
-  background: none;
-  border: 1px solid var(--border);
-  color: var(--textSoftDark);
-  cursor: pointer;
-  padding: 4px 6px;
-  border-radius: 4px;
-  transition: all 0.2s ease;
-  font-size: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 24px;
-  height: 24px;
-}
-
-.copyButton:hover {
-  background-color: var(--soft);
-  border-color: var(--button);
-  color: var(--text);
-}
-
-.errorMessage {
-  margin-top: 12px;
-  padding: 12px;
-  background-color: rgba(239, 68, 68, 0.1);
-  border: 1px solid rgba(239, 68, 68, 0.3);
-  border-radius: 8px;
-  color: #ef4444;
-  font-size: 12px;
-  line-height: 1.4;
+  100% {
+    opacity: 0.6;
+  }
 }
