@@ -10,12 +10,14 @@ import { authenticateAction, type AuthData, type AuthResponse } from '@/api/Auth
 import DynamicSvgIcon from '@/components/icons/DynamicSvgIcon'
 import { AuthInput } from '@/components/input/AuthInput'
 import { Snackbar } from '@/components/snackbar/SnackBar'
+import { useUser } from '@/context/UserContext'
 import { supabase } from '@/lib/supabase'
 import { EMAIL_REGEX, PASSWORD_REGEX } from '@/utils/Regex'
 import styles from '../login/page.module.css'
 
 const SignUp = () => {
   const router = useRouter()
+  const { updateUser } = useUser()
   const [email, setEmail] = useState<string>('')
   const [password, setPassword] = useState<string>('')
   const [isLoading, setIsLoading] = useState<boolean>(false)
@@ -64,13 +66,19 @@ const SignUp = () => {
 
       if (response.accessToken) {
         localStorage.setItem('authToken', response.accessToken)
-        router.push('/dashboard/create-cluster')
       } else {
         console.error('No access token received from the server')
         Snackbar({ message: 'Registration successful but no token received', type: 'info' })
         // Still redirect to login since they can log in with their new credentials
         router.push('/auth/login')
       }
+
+      // Update the user context with the user data from the response
+      if (response.user) {
+        updateUser(response.user)
+      }
+
+      router.push('/dashboard/create-cluster')
     } catch (error: unknown) {
       if (error instanceof Error) {
         Snackbar({ message: error.message, type: 'error' })
