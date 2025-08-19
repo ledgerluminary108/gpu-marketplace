@@ -14,6 +14,7 @@ type User = {
   balance: number
   role: string
   avatar: string | null
+  wallet_address?: string | null
   createdAt: string
   status: string
   is_deleted?: boolean
@@ -29,6 +30,7 @@ type UserContextType = {
   error: string | null
   updateUser: (user: User) => void
   refreshUserData: () => Promise<void>
+  refreshUser: () => Promise<void>
   logout: () => void
 }
 
@@ -40,6 +42,7 @@ const UserContext = createContext<UserContextType>({
   error: null,
   updateUser: () => {},
   refreshUserData: async () => {},
+  refreshUser: async () => {},
   logout: () => {}
 })
 
@@ -219,6 +222,7 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
     error,
     updateUser,
     refreshUserData,
+    refreshUser: refreshUserData, // Added alias for wallet connect compatibility
     logout
   }
 

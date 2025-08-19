@@ -7,6 +7,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import DynamicSvgIcon from '@/components/icons/DynamicSvgIcon'
+import { WalletConnect } from '@/components/wallet/WalletConnect'
 import { useUser } from '@/context/UserContext'
 import styles from './Sidebar.module.css'
 
@@ -74,6 +75,9 @@ export const Sidebar = () => {
             <Image src="/logo/bell-icon.svg" alt="Notification Bell" width={15} height={15} style={{ width: 'auto' }} />
           </>
         </Flex>
+
+        <WalletConnect />
+
         <>
           {sidebarClusterMenu.map((menu) =>
             menu.href == '/dashboard/create-cluster' ? (
