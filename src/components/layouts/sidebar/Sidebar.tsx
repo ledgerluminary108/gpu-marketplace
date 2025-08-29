@@ -7,7 +7,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import DynamicSvgIcon from '@/components/icons/DynamicSvgIcon'
-import { WalletConnect } from '@/components/wallet/WalletConnect'
+// import { WalletConnect } from '@/components/wallet/WalletConnect'
 import { useUser } from '@/context/UserContext'
 import styles from './Sidebar.module.css'
 
@@ -32,6 +32,7 @@ const LogoutIcon = () => <DynamicSvgIcon height={22} className="rounded-none" ic
 const VolumeIcon = () => <DynamicSvgIcon height={26} className="rounded-none" iconName="disk" />
 const SnapshotIcon = () => <DynamicSvgIcon height={26} className="rounded-none" iconName="camera-icon" />
 const ImageIcon = () => <DynamicSvgIcon height={26} className="rounded-none" iconName="camera-icon" />
+const SupportIcon = () => <DynamicSvgIcon height={26} className="rounded-none" iconName="support-icon" />
 
 export const sidebarClusterMenu: SidebarMenu[] = [
   { name: 'Deploy GPU Instance', href: '/dashboard/create-cluster', icon: <CreateClusterIcon /> },
@@ -41,7 +42,8 @@ export const sidebarClusterMenu: SidebarMenu[] = [
   { name: 'Images', href: '/dashboard/images', icon: <ImageIcon /> },
   { name: 'Reserved Instances', href: '/dashboard/quotes', icon: <QuoteIcon /> },
   { name: 'Billing', href: '/dashboard/billing', icon: <BillingIcon /> },
-  { name: 'Profile', href: '/dashboard/profile', icon: <ProfileIcon /> }
+  { name: 'Profile', href: '/dashboard/profile', icon: <ProfileIcon /> },
+  { name: 'Support', href: '/dashboard/support', icon: <SupportIcon /> }
 ]
 
 export const Sidebar = () => {
@@ -76,7 +78,7 @@ export const Sidebar = () => {
           </>
         </Flex>
 
-        <WalletConnect />
+        {/* <WalletConnect /> */}
 
         <>
           {sidebarClusterMenu.map((menu) =>

@@ -1,0 +1,130 @@
+.bg {
+  background-color: var(--bg);
+  min-height: 100vh;
+  color: var(--text);
+}
+
+.header {
+  height: 90px;
+  border-bottom: 1px solid var(--bgSoft);
+  width: 100%;
+}
+
+.headerTitle {
+  color: var(--text);
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin-top: 10px;
+  letter-spacing: -0.02em;
+  font-family: var(--font-heading);
+}
+
+.subTitle {
+  color: var(--textSoft);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+/* Simplified content layout for two cards */
+.content {
+  display: flex;
+  flex-direction: row;
+  gap: 24px;
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+@media screen and (max-width: 768px) {
+  .content {
+    flex-direction: column;
+  }
+}
+
+/* New support card styles for simple two-card layout */
+.supportCard {
+  background-color: #111111;
+  border-radius: 10px;
+  padding: 32px 24px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(31, 239, 238, 0.1);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  flex: 1;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.supportCard:hover {
+  background-color: rgba(31, 239, 238, 0.05);
+  border-color: rgba(31, 239, 238, 0.3);
+  transform: translateY(-2px);
+}
+
+.cardIcon {
+  width: 64px;
+  height: 64px;
+  background-color: rgba(31, 239, 238, 0.1);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+
+.cardContent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.cardContent h3 {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0;
+  color: #ffffff;
+}
+
+.cardContent p {
+  font-size: 14px;
+  color: #d9d9d9;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.cardLink {
+  font-size: 14px;
+  color: #1fefee;
+  font-weight: 500;
+  margin-top: 8px;
+}
+
+.cardEmail {
+  font-size: 16px;
+  color: #1fefee;
+  font-weight: 500;
+  font-family: monospace;
+  background-color: rgba(31, 239, 238, 0.1);
+  padding: 8px 16px;
+  border-radius: 6px;
+  margin-top: 8px;
+}
+
+/* Responsive adjustments */
+@media screen and (max-width: 768px) {
+  .header {
+    height: 110px;
+  }
+
+  .supportCard {
+    padding: 24px 20px;
+  }
+
+  .cardIcon {
+    width: 56px;
+    height: 56px;
+  }
+}
