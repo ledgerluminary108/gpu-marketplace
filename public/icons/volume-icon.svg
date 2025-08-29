@@ -1,0 +1,13 @@
+<svg width="24" height="24" viewBox="0 0 24 24" role="img" aria-label="GPU Volume"
+  xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#fff"
+  stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+  <title>GPU Volume</title>
+  <!-- GPU die body -->
+  <rect x="5" y="5" width="14" height="14" rx="2"/>
+  <!-- GPU pins -->
+  <path d="M8 3v2M12 3v2M16 3v2M8 19v2M12 19v2M16 19v2M3 8h2M3 12h2M3 16h2M19 8h2M19 12h2M19 16h2"/>
+  <!-- storage cylinder (stacked volume) -->
+  <ellipse cx="12" cy="11" rx="3.8" ry="1.6"/>
+  <path d="M8.2 11v4.1M15.8 11v4.1"/>
+  <ellipse cx="12" cy="15.1" rx="3.8" ry="1.6"/>
+</svg>

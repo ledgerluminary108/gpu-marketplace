@@ -1,0 +1,12 @@
+<svg width="24" height="24" viewBox="0 0 24 24" role="img" aria-label="GPU Snapshot"
+  xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#fff"
+  stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+  <title>GPU Snapshot</title>
+  <!-- GPU die body -->
+  <rect x="5" y="5" width="14" height="14" rx="2"/>
+  <!-- GPU pins -->
+  <path d="M8 3v2M12 3v2M16 3v2M8 19v2M12 19v2M16 19v2M3 8h2M3 12h2M3 16h2M19 8h2M19 12h2M19 16h2"/>
+  <!-- shutter/flash (snapshot) -->
+  <circle cx="12" cy="12" r="3.6"/>
+  <path d="M12 8.2v1.2M12 14.6v1.2M8.2 12H9.4M14.6 12h1.2M9.5 9.5l.8.8M13.7 13.7l.8.8M9.5 14.5l.8-.8M13.7 10.3l.8-.8"/>
+</svg>
