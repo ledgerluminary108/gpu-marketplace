@@ -29,9 +29,9 @@ const QuoteIcon = () => <DynamicSvgIcon height={26} className="rounded-none" ico
 const BillingIcon = () => <DynamicSvgIcon height={26} className="rounded-none" iconName="billing-icon" />
 const ProfileIcon = () => <DynamicSvgIcon height={26} className="rounded-none" iconName="profile-icon" />
 const LogoutIcon = () => <DynamicSvgIcon height={22} className="rounded-none" iconName="logout-icon" />
-const VolumeIcon = () => <DynamicSvgIcon height={26} className="rounded-none" iconName="disk" />
-const SnapshotIcon = () => <DynamicSvgIcon height={26} className="rounded-none" iconName="camera-icon" />
-const ImageIcon = () => <DynamicSvgIcon height={26} className="rounded-none" iconName="camera-icon" />
+const VolumeIcon = () => <DynamicSvgIcon height={26} className="rounded-none" iconName="volume-icon" />
+const SnapshotIcon = () => <DynamicSvgIcon height={26} className="rounded-none" iconName="snapshot-icon" />
+const ImageIcon = () => <DynamicSvgIcon height={26} className="rounded-none" iconName="image-icon" />
 const SupportIcon = () => <DynamicSvgIcon height={26} className="rounded-none" iconName="support-icon" />
 
 export const sidebarClusterMenu: SidebarMenu[] = [
