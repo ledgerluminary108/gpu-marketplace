@@ -1,0 +1,203 @@
+.walletConnect {
+  width: 100%;
+  margin-bottom: 16px;
+}
+
+/* Enhanced connect button with better visual hierarchy */
+.connectButton {
+  width: 100%;
+  padding: 16px;
+  border-radius: 12px;
+  border: 2px solid var(--border);
+  background: linear-gradient(135deg, var(--soft) 0%, var(--bgSoft) 100%);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 14px;
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.connectButton:hover:not(:disabled) {
+  background: linear-gradient(135deg, var(--bgSoft) 0%, var(--button) 20%);
+  border-color: var(--button);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.connectButton:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.connectIconContainer {
+  padding: 8px;
+  border-radius: 8px;
+  background-color: var(--button);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.connectText {
+  text-align: left;
+  flex: 1;
+}
+
+.connectLabel {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--text);
+  margin-bottom: 2px;
+}
+
+.connectSubtext {
+  font-size: 12px;
+  color: var(--textSoftDark);
+}
+
+/* Redesigned connected wallet display with better information hierarchy */
+.walletConnected {
+  width: 100%;
+  margin-bottom: 16px;
+  padding: 16px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--soft) 0%, var(--bgSoft) 100%);
+  border: 2px solid var(--button);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.walletHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.walletIconContainer {
+  padding: 6px;
+  border-radius: 6px;
+  background-color: var(--button);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.walletStatus {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.statusIndicator {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: #10b981;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.statusText {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.disconnectButton {
+  background: none;
+  border: none;
+  color: var(--textSoftDark);
+  cursor: pointer;
+  font-size: 18px;
+  padding: 6px;
+  border-radius: 6px;
+  transition: all 0.2s ease;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.disconnectButton:hover {
+  background-color: rgba(239, 68, 68, 0.1);
+  color: #ef4444;
+}
+
+.walletAddressContainer {
+  background-color: var(--bgSoft);
+  border-radius: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+}
+
+.addressLabel {
+  font-size: 11px;
+  color: var(--textSoftDark);
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+.addressRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.walletAddress {
+  font-size: 13px;
+  color: var(--text);
+  font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace;
+  font-weight: 500;
+  flex: 1;
+  min-width: 0;
+}
+
+.copyButton {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--textSoftDark);
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 4px;
+  transition: all 0.2s ease;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+}
+
+.copyButton:hover {
+  background-color: var(--soft);
+  border-color: var(--button);
+  color: var(--text);
+}
+
+.errorMessage {
+  margin-top: 12px;
+  padding: 12px;
+  background-color: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  border-radius: 8px;
+  color: #ef4444;
+  font-size: 12px;
+  line-height: 1.4;
+}

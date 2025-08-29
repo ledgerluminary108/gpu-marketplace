@@ -1,0 +1,8 @@
+<svg width="24" height="24" viewBox="0 0 24 24" role="img" aria-label="Documentation"
+  xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#fff" stroke-width="1.6"
+  stroke-linecap="round" stroke-linejoin="round">
+  <title>Documentation</title>
+  <path d="M7 3h6l4 4v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/>
+  <path d="M13 3v3a3 3 0 0 0 3 3h3"/>
+  <path d="M8 10.5h5.5M8 14h8M8 17.5h8"/>
+</svg>
